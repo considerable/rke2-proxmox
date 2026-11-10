@@ -13,6 +13,8 @@ All services are ClusterIP in the `tutorials` namespace. Each topic serves its o
 
 ## Deploy and use
 
+The T410 deployment is live and all four Applications have synced from the [private project repository](https://github.com/considerable/rke2-proxmox). For a rebuild, use the steps below.
+
 1. Register the private GitHub repository in Argo CD with a read-only SSH deploy key and trusted GitHub SSH host keys.
 2. Apply the [project and four Applications](../../gitops/tutorials.yaml) against the verified T410 RKE2 context. Argo CD then reconciles each component from `main`.
 3. Open a local forward and visit `http://127.0.0.1:13080/`.

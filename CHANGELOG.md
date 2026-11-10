@@ -2,7 +2,7 @@
 
 ## 2026-11-09 — Added the T410 Lab School
 
-Added a browser tutorial portal and separate Ansible, Terraform, and Proxmox services. Each topic contains a lab-specific lesson and ten flash cards. Four Argo CD Applications track the portal and individual decks in the private GitHub repository.
+Added a browser tutorial portal and separate Ansible, Terraform, and Proxmox services. Each topic contains a lab-specific lesson and ten flash cards. Four Argo CD Applications tracked the portal and individual decks from the private GitHub repository using a read-only deploy key. All four were Synced and Healthy on the T410. Verified the three live deck APIs and tested answer reveal, navigation, topic switching, and browser-local progress persistence.
 
 ## 2026-11-09 — Removed the Hello World smoke app
 
