@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-09 — Added the Observability deck
+
+Added an independently deployable T410 observability lesson and ten flash cards. It covers the exporter-to-dashboard path, PromQL, scrape and resource health, and the current monitoring limits.
+
 ## 2026-11-09 — Added Codex and CI/CD decks
 
 Added independently deployable Codex, GitHub Actions, GitLab CI/CD, and Jenkins lessons and ten flash cards per topic. The CI lessons use the repository render check as an example. No CI service is installed by the tutorial Applications.

@@ -24,6 +24,7 @@ http {
         /api/github-actions github-actions-tutorial.tutorials.svc.cluster.local;
         /api/gitlab-ci gitlab-ci-tutorial.tutorials.svc.cluster.local;
         /api/jenkins jenkins-tutorial.tutorials.svc.cluster.local;
+        /api/observability observability-tutorial.tutorials.svc.cluster.local;
     }
     server {
         listen 8080;

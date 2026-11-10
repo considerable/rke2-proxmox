@@ -64,5 +64,11 @@
     "title": "Jenkins",
     "tag": "BUILD",
     "summary": "Read a Jenkinsfile and separate build checks from deployment."
+  },
+  {
+    "id": "observability",
+    "title": "Observability",
+    "tag": "MEASURE",
+    "summary": "Follow T410 metrics through the exporter, Prometheus, and Grafana."
   }
 ]

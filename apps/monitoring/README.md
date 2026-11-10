@@ -4,7 +4,7 @@ The T410 runs Proxmox VE 7.4. Native Proxmox commands create the VMs and Ansible
 
 ## Verified bootstrap
 
-The live cluster was bootstrapped directly using Argo CD chart `10.16.0` and kube-prometheus-stack chart `89.2.0`. The bootstrap Helm release is named `monitoring`. The **Dell T410 / Proxmox** dashboard reports node and guest status, CPU and memory use, and Proxmox datastore use. Grafana and the exporter use bootstrap Kubernetes Secrets. Their values and the Argo CD bootstrap login are also stored in AWS Secrets Manager. Private bootstrap files still exist on the operator Mac. The GitOps Applications use placeholder Git URLs. No Applications or External Secrets Operator release are deployed.
+The live cluster was bootstrapped directly using Argo CD chart `10.16.0` and kube-prometheus-stack chart `89.2.0`. The bootstrap Helm release is named `monitoring`. The **Dell T410 / Proxmox** dashboard reports node and guest status, CPU and memory use, and Proxmox datastore use. Grafana and the exporter use bootstrap Kubernetes Secrets. Their values and the Argo CD bootstrap login are also stored in AWS Secrets Manager. Private bootstrap files still exist on the operator Mac. The GitOps Applications use placeholder Git URLs. No monitoring Applications or External Secrets Operator release are deployed. The tutorial Applications are separate.
 
 | App | Mac-only forward | Service |
 | --- | --- | --- |

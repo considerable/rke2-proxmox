@@ -20,7 +20,7 @@ The lab uses one physical host and one control plane, so a T410 outage takes dow
 - [Ansible](ANSIBLE.md) — guest configuration and [Proxmox/iDRAC startup and shutdown](ANSIBLE.md#start-the-lab).
 - [Changelog and hardware discovery](CHANGELOG.md) — SSH commands, observed output, and open checks.
 - [AI-assisted build workflow](AI-WORKFLOW.md#start-in-vs-code) — start a VS Code agent session and use the Terraform and Ansible assignments. [AGENTS.md](AGENTS.md) holds the shared project rules.
-- [T410 Lab School](apps/tutorials/README.md) — Eleven lab tutorials and flash card decks covering infrastructure, coding, and CI/CD.
+- [T410 Lab School](apps/tutorials/README.md) — Twelve lab tutorials and flash card decks covering infrastructure, coding, CI/CD, and observability.
 - [GitOps monitoring](apps/monitoring/README.md) — validate and deploy Prometheus, Grafana, and the Proxmox exporter through Git and Argo CD.
 - [AWS monitoring identity](terraform/monitoring-identity/README.md) — provision narrowly scoped, short-lived AWS access for External Secrets Operator on RKE2.
 - [AWS lab secrets](terraform/lab-secrets/README.md) — Terraform-managed records and AWS CLI-managed values.
