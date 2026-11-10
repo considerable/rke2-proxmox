@@ -1,0 +1,26 @@
+# rke2-proxmox
+
+A single-host Kubernetes lab on the Dell PowerEdge T410. Proxmox VE runs three Ubuntu VMs connected by a Linux bridge and VirtIO NICs. One RKE2 server provides the control plane and embedded etcd. Two RKE2 agents run workloads. Each VM has **4 vCPU**. The controller has **16 GiB RAM** and each worker has **12 GiB RAM**, for **12 vCPU and 40 GiB** of guest capacity.
+
+The T410 runs Proxmox VE 7.4-3 at `https://192.168.12.168:8006/`. VMs 201–203 are running Ubuntu 24.04 on the SSD-backed `local-lvm` datastore. The legacy k3s cluster was removed before the host installation. The hardware survey found two Intel Xeon X5660 sockets (Westmere-EP), 12 physical cores, 24 Hyper-Thread logical CPUs, and two NUMA nodes with just under 32 GiB usable per node. The design pairs CPU affinity with host NUMA memory policy so guest RAM can reside near the cores that use it. The controller is assigned to NUMA node 0 and both workers to NUMA node 1. Each guest fits within its assigned node’s memory budget. See the changelog for the measured QEMU CPU masks and guest memory residency. [Intel Xeon X5660 specifications](https://www.intel.com/content/www/us/en/products/sku/47921/intel-xeon-processor-x5660-12m-cache-2-80-ghz-6-40-gts-intel-qpi/specifications.html)
+
+The 7.4 installer was selected for its Debian 11.6 and Linux 5.15 baseline after the 9.2 installer hit media read errors. Version 7 is past vendor support and the current BPG Terraform provider excludes it. [Proxmox 7.4 release notes](https://proxmox.com/en/about/company-details/press-releases/proxmox-virtual-environment-7-4) · [Support lifecycle](https://forum.proxmox.com/threads/proxmox-ve-support-lifecycle.35755/) · [BPG compatibility](https://github.com/bpg/terraform-provider-proxmox#compatibility)
+
+| Layer | Responsibility | Project status |
+| --- | --- | --- |
+| Proxmox VE | KVM, VM storage, virtual switching, CPU affinity, and host NUMA memory policy | Native `qm` provisioning on Proxmox VE 7.4. See [the host script](proxmox/provision-pve7-guests.sh) |
+| Terraform | Manage off-host AWS secret records and define monitoring IAM | Four Secrets Manager records are live. The monitoring IAM/OIDC configuration awaits deployment |
+| Ansible | Configure Ubuntu and RKE2, and operate lab power | [Guest configuration](ansible/site.yml), [startup](ansible/start-lab.yml), and [shutdown](ansible/shutdown-lab.yml) use separate guest and power inventories |
+
+All three RKE2 nodes returned to Ready after an Ansible-controlled cold start. Both power playbooks fetch the iDRAC login from AWS Secrets Manager. Argo CD and the monitoring stack were installed directly with Helm. The [monitoring runbook](apps/monitoring/README.md) covers the Mac-only dashboard forwards and the remaining GitHub and External Secrets Operator integration.
+
+The lab uses one physical host and one control plane, so a T410 outage takes down the entire cluster. Compute and storage run locally. AWS Secrets Manager is an off-host service billed separately.
+
+- [Architecture](ARCHITECTURE.md) — topology, placement, networking, and acceptance checks.
+- [Ansible](ANSIBLE.md) — guest configuration and [Proxmox/iDRAC startup and shutdown](ANSIBLE.md#start-the-lab).
+- [Changelog and hardware discovery](CHANGELOG.md) — SSH commands, observed output, and open checks.
+- [AI-assisted build workflow](AI-WORKFLOW.md#start-in-vs-code) — start a VS Code agent session and use the Terraform and Ansible assignments. [AGENTS.md](AGENTS.md) holds the shared project rules.
+- [T410 Lab School](apps/tutorials/README.md) — Ansible, Terraform, and Proxmox tutorials and flash cards.
+- [GitOps monitoring](apps/monitoring/README.md) — validate and deploy Prometheus, Grafana, and the Proxmox exporter through Git and Argo CD.
+- [AWS monitoring identity](terraform/monitoring-identity/README.md) — provision narrowly scoped, short-lived AWS access for External Secrets Operator on RKE2.
+- [AWS lab secrets](terraform/lab-secrets/README.md) — Terraform-managed records and AWS CLI-managed values.

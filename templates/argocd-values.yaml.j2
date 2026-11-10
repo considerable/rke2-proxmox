@@ -1,0 +1,17 @@
+configs:
+  cm:
+    accounts.{{ argocd_agent_account }}: apiKey
+    admin.enabled: "true"
+  rbac:
+    policy.default: role:ci-cd-default
+    policy.csv: |
+      p, role:ci-cd-agent, applications, get, {{ argocd_agent_project }}/*, allow
+      p, role:ci-cd-agent, applications, create, {{ argocd_agent_project }}/*, allow
+      p, role:ci-cd-agent, applications, update, {{ argocd_agent_project }}/*, allow
+      p, role:ci-cd-agent, applications, sync, {{ argocd_agent_project }}/*, allow
+      g, {{ argocd_agent_account }}, role:ci-cd-agent
+  params:
+    server.insecure: "false"
+server:
+  service:
+    type: ClusterIP

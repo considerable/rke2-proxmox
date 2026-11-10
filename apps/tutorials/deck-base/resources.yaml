@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tutorial
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tutorial-content
+  template:
+    metadata:
+      labels:
+        app: tutorial-content
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: content
+          image: busybox:1.37.0
+          command: ["httpd", "-f", "-p", "8080", "-h", "/srv/tutorial"]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /tutorial.json
+              port: http
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: content
+              mountPath: /srv/tutorial
+              readOnly: true
+      volumes:
+        - name: content
+          configMap:
+            name: tutorial-content
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tutorial
+spec:
+  selector:
+    app: tutorial-content
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

@@ -1,0 +1,198 @@
+---
+- name: Shut down the T410 lab and confirm chassis power through iDRAC
+  hosts: proxmox_shutdown
+  gather_facts: false
+  vars:
+    shutdown_guests:
+      - {id: '203', name: rke2-worker-2}
+      - {id: '202', name: rke2-worker-1}
+      - {id: '201', name: rke2-server}
+    idrac_status_command:
+      - ipmitool
+      - -I
+      - lanplus
+      - -H
+      - "{{ idrac_host }}"
+      - -U
+      - "{{ (idrac_secret.stdout | from_json).username }}"
+      - -C
+      - "{{ idrac_cipher_suite | default(3) | string }}"
+      - -N
+      - '2'
+      - -R
+      - '1'
+      - -E
+      - chassis
+      - power
+      - status
+
+  tasks:
+    - name: Confirm this inventory targets one T410
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length == 1
+          - idrac_host is defined
+        fail_msg: Provide a single Proxmox host and its dedicated iDRAC address.
+
+    - name: Read the iDRAC credential from AWS on the control machine
+      ansible.builtin.command:
+        argv:
+          - aws
+          - secretsmanager
+          - get-secret-value
+          - --region
+          - us-west-2
+          - --secret-id
+          - rke2-proxmox/t410/idrac
+          - --query
+          - SecretString
+          - --output
+          - text
+          - --no-cli-pager
+      delegate_to: localhost
+      become: false
+      check_mode: false
+      changed_when: false
+      failed_when: false
+      no_log: true
+      register: idrac_secret
+
+    - name: Require a successful AWS secret read
+      ansible.builtin.assert:
+        that: idrac_secret.rc | default(1) == 0
+        fail_msg: The control machine could not read the iDRAC secret from AWS Secrets Manager.
+
+    - name: Read chassis power from the control machine
+      ansible.builtin.command:
+        argv: "{{ idrac_status_command }}"
+      delegate_to: localhost
+      become: false
+      environment:
+        IPMI_PASSWORD: "{{ (idrac_secret.stdout | from_json).password }}"
+      check_mode: false
+      changed_when: false
+      failed_when: false
+      no_log: true
+      register: chassis_initial
+
+    - name: Require a working iDRAC status check before making any changes
+      ansible.builtin.assert:
+        that:
+          - chassis_initial.rc | default(1) == 0
+          - chassis_initial.stdout | default('') | trim in ['Chassis Power is on', 'Chassis Power is off']
+        fail_msg: iDRAC status failed. Check ipmitool, the management address, IPMI-over-LAN access, the cipher suite, and the credentials.
+
+    - name: Shut down a powered-on T410
+      when: chassis_initial.stdout | trim == 'Chassis Power is on'
+      block:
+        - name: Read VM and container inventory
+          ansible.builtin.command: "{{ item }}"
+          loop:
+            - qm list
+            - pct list
+          register: initial_inventory
+          check_mode: false
+          changed_when: false
+
+        - name: Verify each VM ID belongs to the expected lab guest
+          ansible.builtin.assert:
+            that: (initial_inventory.results[0].stdout_lines | select('match', guest_pattern) | list | length) == 1
+            fail_msg: "VM {{ item.id }} does not have the expected name {{ item.name }}."
+          loop: "{{ shutdown_guests }}"
+          vars:
+            guest_pattern: "^\\s*{{ item.id }}\\s+{{ item.name }}\\s+"
+        - name: Require any other VMs to be stopped
+          ansible.builtin.assert:
+            that: item.split()[0] in (shutdown_guests | map(attribute='id') | list) or item.split()[2] == 'stopped'
+            fail_msg: "Unexpected active VM: {{ item }}"
+          loop: "{{ initial_inventory.results[0].stdout_lines | select('match', '^\\s*[0-9]+\\s') | list }}"
+
+        - name: Require all containers to be stopped
+          ansible.builtin.assert:
+            that: item.split()[1] == 'stopped'
+            fail_msg: "Unexpected active container: {{ item }}"
+          loop: "{{ initial_inventory.results[1].stdout_lines | select('match', '^\\s*[0-9]+\\s') | list }}"
+
+        - name: Shut down the workers gracefully
+          ansible.builtin.command:
+            argv: [qm, shutdown, "{{ item.id }}", --timeout, '180', --forceStop, '0']
+          loop: "{{ shutdown_guests[:2] }}"
+          vars:
+            stopped_pattern: "^\\s*{{ item.id }}\\s+\\S+\\s+stopped\\s+"
+          when:
+            - not ansible_check_mode
+            - not (initial_inventory.results[0].stdout_lines | select('match', stopped_pattern) | list)
+
+        - name: Verify both workers stopped before shutting down the controller
+          ansible.builtin.command:
+            argv: [qm, status, "{{ item.id }}"]
+          loop: "{{ shutdown_guests[:2] }}"
+          register: guest_status
+          changed_when: false
+          failed_when: >-
+            guest_status.rc != 0 or guest_status.stdout | trim != 'status: stopped'
+          when: not ansible_check_mode
+
+        - name: Shut down the controller after both workers have stopped
+          ansible.builtin.command:
+            argv: [qm, shutdown, '201', --timeout, '180', --forceStop, '0']
+          vars:
+            stopped_pattern: '^\s*201\s+\S+\s+stopped\s+'
+          when:
+            - not ansible_check_mode
+            - not (initial_inventory.results[0].stdout_lines | select('match', stopped_pattern) | list)
+
+        - name: Verify all VMs and containers are stopped before powering off
+          when: not ansible_check_mode
+          block:
+            - name: Verify every lab VM has stopped
+              ansible.builtin.command:
+                argv: [qm, status, "{{ item.id }}"]
+              loop: "{{ shutdown_guests }}"
+              register: guest_status
+              changed_when: false
+              failed_when: >-
+                guest_status.rc != 0 or guest_status.stdout | trim != 'status: stopped'
+
+            - name: Read final VM and container status
+              ansible.builtin.command: "{{ item }}"
+              loop:
+                - qm list
+                - pct list
+              register: final_inventory
+              changed_when: false
+
+            - name: Verify all VMs stopped
+              ansible.builtin.assert:
+                that: item.split()[2] == 'stopped'
+                fail_msg: "Proxmox is still running a VM: {{ item }}"
+              loop: "{{ final_inventory.results[0].stdout_lines | select('match', '^\\s*[0-9]+\\s') | list }}"
+
+            - name: Verify all containers stopped
+              ansible.builtin.assert:
+                that: item.split()[1] == 'stopped'
+                fail_msg: "Proxmox is still running a container: {{ item }}"
+              loop: "{{ final_inventory.results[1].stdout_lines | select('match', '^\\s*[0-9]+\\s') | list }}"
+
+            - name: Schedule a graceful host poweroff after SSH can return
+              ansible.builtin.command:
+                argv: [systemd-run, --on-active=5s, --unit=rke2-lab-poweroff, /usr/bin/systemctl, poweroff]
+
+            - name: Wait for iDRAC to report chassis power off
+              ansible.builtin.command:
+                argv: "{{ idrac_status_command }}"
+              delegate_to: localhost
+              become: false
+              environment:
+                IPMI_PASSWORD: "{{ (idrac_secret.stdout | from_json).password }}"
+              register: chassis_final
+              until: chassis_final.rc == 0 and chassis_final.stdout | trim == 'Chassis Power is off'
+              retries: 36
+              delay: 5
+              changed_when: false
+              no_log: true
+
+    - name: Report verified chassis power off
+      ansible.builtin.debug:
+        msg: iDRAC reports that the T410 chassis is off.
+      when: chassis_initial.stdout | trim == 'Chassis Power is off' or not ansible_check_mode

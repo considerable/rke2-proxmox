@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pve-exporter
+spec:
+  template:
+    spec:
+      containers:
+        - name: exporter
+          env:
+            - name: REQUESTS_CA_BUNDLE
+              value: /etc/pve-ca/ca.crt
+          volumeMounts:
+            - name: pve-ca
+              mountPath: /etc/pve-ca
+              readOnly: true
+      volumes:
+        - name: pve-ca
+          configMap:
+            name: pve-api-ca

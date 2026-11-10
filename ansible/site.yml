@@ -1,0 +1,128 @@
+---
+- name: Install pinned RKE2 packages
+  hosts: rke2
+  become: true
+  gather_facts: false
+  vars:
+    rke2_version: v1.36.6+rke2r1
+    rke2_type: "{{ 'server' if inventory_hostname in groups['rke2_servers'] else 'agent' }}"
+  tasks:
+    - name: Download the upstream RKE2 installer
+      ansible.builtin.get_url:
+        url: https://get.rke2.io
+        dest: /usr/local/sbin/install-rke2
+        owner: root
+        mode: '0700'
+    - name: Check for the installed RKE2 version
+      ansible.builtin.command: /usr/local/bin/rke2 --version
+      register: rke2_installed
+      changed_when: false
+      failed_when: rke2_installed.rc not in [0, 2, 127]
+    - name: Install RKE2
+      ansible.builtin.command: /usr/local/sbin/install-rke2
+      environment:
+        INSTALL_RKE2_VERSION: "{{ rke2_version }}"
+        INSTALL_RKE2_TYPE: "{{ rke2_type }}"
+        INSTALL_RKE2_METHOD: tar
+      when: rke2_version not in rke2_installed.stdout_lines[0] | default('')
+    - name: Prepare the image import directory
+      ansible.builtin.file:
+        path: /var/lib/rancher/rke2/agent/images
+        state: directory
+        owner: root
+        mode: '0755'
+    - name: Stage the official image bundle for the pinned release
+      ansible.builtin.get_url:
+        url: "https://github.com/rancher/rke2/releases/download/{{ rke2_version | replace('+', '%2B') }}/rke2-images.linux-amd64.tar.zst"
+        checksum: sha256:a9e5562b2ee450fa99474640fafd8a874a8012a205d98b12a0e19fd052ae60ac
+        dest: /var/lib/rancher/rke2/agent/images/rke2-images.linux-amd64.tar.zst
+        owner: root
+        mode: '0644'
+        timeout: 120
+    - name: Prepare the configuration directory
+      ansible.builtin.file:
+        path: /etc/rancher/rke2
+        state: directory
+        owner: root
+        mode: '0700'
+
+- name: Start the RKE2 server
+  hosts: rke2_servers
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Configure the server
+      ansible.builtin.copy:
+        dest: /etc/rancher/rke2/config.yaml
+        owner: root
+        mode: '0600'
+        content: |
+          node-name: {{ inventory_hostname }}
+          node-ip: {{ ansible_host }}
+          tls-san:
+            - {{ ansible_host }}
+      notify: Restart RKE2 server
+    - name: Apply server configuration changes
+      ansible.builtin.meta: flush_handlers
+    - name: Enable and start the server
+      ansible.builtin.systemd_service:
+        name: rke2-server
+        enabled: true
+        state: started
+        no_block: true
+    - name: Wait for RKE2 to write its agent token
+      ansible.builtin.wait_for:
+        path: /var/lib/rancher/rke2/server/agent-token
+        timeout: 300
+  handlers:
+    - name: Restart RKE2 server
+      ansible.builtin.systemd_service:
+        name: rke2-server
+        state: restarted
+        no_block: true
+
+- name: Join the RKE2 workers
+  hosts: rke2_workers
+  become: true
+  gather_facts: false
+  vars:
+    rke2_server: "{{ groups['rke2_servers'] | first }}"
+  tasks:
+    - name: Wait for the server's agent token
+      ansible.builtin.wait_for:
+        path: /var/lib/rancher/rke2/server/agent-token
+        timeout: 600
+      delegate_to: "{{ rke2_server }}"
+      run_once: true
+    - name: Read the agent token from the server
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/rke2/server/agent-token
+      delegate_to: "{{ rke2_server }}"
+      register: rke2_join
+      no_log: true
+    - name: Configure the agent
+      ansible.builtin.copy:
+        dest: /etc/rancher/rke2/config.yaml
+        owner: root
+        mode: '0600'
+        content: |
+          node-name: {{ inventory_hostname }}
+          node-ip: {{ ansible_host }}
+          server: https://{{ hostvars[rke2_server].ansible_host }}:9345
+          token: {{ rke2_join.content | b64decode | trim | to_json }}
+      no_log: true
+      notify: Restart RKE2 agent
+    - name: Apply agent configuration changes
+      ansible.builtin.meta: flush_handlers
+    - name: Enable and start the agent
+      ansible.builtin.systemd_service:
+        name: rke2-agent
+        enabled: true
+        state: started
+        no_block: true
+  handlers:
+    - name: Restart RKE2 agent
+      ansible.builtin.systemd_service:
+        name: rke2-agent
+        state: restarted
+        no_block: true

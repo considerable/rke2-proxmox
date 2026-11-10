@@ -1,0 +1,4 @@
+aws_region      = "us-east-1"
+oidc_issuer_url = "https://oidc.example.invalid/rke2-t410"
+pve_secret_arn  = "arn:aws:secretsmanager:us-east-1:123456789012:secret:rke2-t410/monitoring/pve-ABC123"
+grafana_secret_arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:rke2-t410/monitoring/grafana-DEF456"

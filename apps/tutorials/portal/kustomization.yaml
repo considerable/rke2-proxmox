@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tutorials
+resources:
+  - resources.yaml
+configMapGenerator:
+  - name: tutorial-portal-assets
+    files:
+      - index.html
+      - app.js
+      - styles.css
+      - catalog.json
+  - name: tutorial-portal-nginx
+    files:
+      - nginx.conf.template

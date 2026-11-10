@@ -1,0 +1,14 @@
+[rke2_servers]
+rke2-server ansible_host=192.168.12.221
+
+[rke2_workers]
+rke2-worker-1 ansible_host=192.168.12.222
+rke2-worker-2 ansible_host=192.168.12.223
+
+[rke2:children]
+rke2_servers
+rke2_workers
+
+[rke2:vars]
+ansible_user=ubuntu
+ansible_python_interpreter=/usr/bin/python3

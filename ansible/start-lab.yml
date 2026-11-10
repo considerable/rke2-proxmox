@@ -1,0 +1,156 @@
+---
+- name: Power on the T410 and verify the lab VMs
+  hosts: proxmox_shutdown
+  gather_facts: false
+  vars:
+    lab_guests:
+      - {id: '201', name: rke2-server}
+      - {id: '202', name: rke2-worker-1}
+      - {id: '203', name: rke2-worker-2}
+    idrac_command:
+      - ipmitool
+      - -I
+      - lanplus
+      - -H
+      - "{{ idrac_host }}"
+      - -U
+      - "{{ (idrac_secret.stdout | from_json).username }}"
+      - -C
+      - "{{ idrac_cipher_suite | default(3) | string }}"
+      - -N
+      - '2'
+      - -R
+      - '1'
+      - -E
+      - chassis
+      - power
+
+  tasks:
+    - name: Verify the inventory selects one Proxmox host and its iDRAC
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length == 1
+          - idrac_host is defined
+
+    - name: Read the iDRAC credential from AWS on the control machine
+      ansible.builtin.command:
+        argv:
+          - aws
+          - secretsmanager
+          - get-secret-value
+          - --region
+          - us-west-2
+          - --secret-id
+          - rke2-proxmox/t410/idrac
+          - --query
+          - SecretString
+          - --output
+          - text
+          - --no-cli-pager
+      delegate_to: localhost
+      become: false
+      check_mode: false
+      changed_when: false
+      failed_when: false
+      no_log: true
+      register: idrac_secret
+
+    - name: Require a successful AWS secret read
+      ansible.builtin.assert:
+        that: idrac_secret.rc | default(1) == 0
+        fail_msg: The control machine could not read the iDRAC secret from AWS Secrets Manager.
+
+    - name: Read iDRAC chassis state and request power on if needed
+      delegate_to: localhost
+      become: false
+      environment:
+        IPMI_PASSWORD: "{{ (idrac_secret.stdout | from_json).password }}"
+      block:
+        - name: Read chassis power status
+          ansible.builtin.command:
+            argv: "{{ idrac_command + ['status'] }}"
+          check_mode: false
+          changed_when: false
+          failed_when: false
+          no_log: true
+          register: chassis
+
+        - name: Require a working IPMI session
+          ansible.builtin.assert:
+            that:
+              - chassis.rc | default(1) == 0
+              - chassis.stdout | default('') | trim in ['Chassis Power is on', 'Chassis Power is off']
+            fail_msg: iDRAC status failed. Verify IPMI over LAN before attempting power on.
+
+        - name: Power on the T410 through iDRAC
+          ansible.builtin.command:
+            argv: "{{ idrac_command + ['on'] }}"
+          no_log: true
+          when:
+            - not ansible_check_mode
+            - chassis.stdout | trim == 'Chassis Power is off'
+
+    - name: Verify and start Proxmox lab guests
+      when: not ansible_check_mode or chassis.stdout | trim == 'Chassis Power is on'
+      block:
+        - name: Wait for authenticated Proxmox SSH
+          ansible.builtin.wait_for_connection:
+            timeout: 300
+          check_mode: false
+
+        - name: Give Proxmox boot automation a chance to start the guests
+          ansible.builtin.pause:
+            seconds: "{{ startup_grace_seconds | default(30) }}"
+          when:
+            - not ansible_check_mode
+            - chassis.stdout | trim == 'Chassis Power is off'
+
+        - name: Read the Proxmox VM inventory
+          ansible.builtin.command: qm list
+          register: vm_inventory
+          check_mode: false
+          changed_when: false
+          until: vm_inventory.rc == 0
+          retries: 30
+          delay: 5
+
+        - name: Verify each VM ID has the expected name and power state
+          ansible.builtin.assert:
+            that: (vm_inventory.stdout_lines | select('match', guest_pattern) | list | length) == 1
+            fail_msg: "VM {{ item.id }} must be {{ item.name }} and running or stopped."
+          loop: "{{ lab_guests }}"
+          vars:
+            guest_pattern: "^\\s*{{ item.id }}\\s+{{ item.name }}\\s+(running|stopped)\\s+"
+
+        - name: Ensure the controller is running before the workers
+          ansible.builtin.command:
+            argv: [qm, start, '201']
+          register: controller_start
+          changed_when: "'already running' not in (controller_start.stdout ~ controller_start.stderr)"
+          failed_when: controller_start.rc != 0 and ('already running' not in (controller_start.stdout ~ controller_start.stderr))
+          when:
+            - not ansible_check_mode
+            - not (vm_inventory.stdout_lines | select('match', '^\s*201\s+\S+\s+running\s+') | list)
+
+        - name: Ensure both workers are running
+          ansible.builtin.command:
+            argv: [qm, start, "{{ item.id }}"]
+          loop: "{{ lab_guests[1:] }}"
+          register: worker_start
+          changed_when: "'already running' not in (worker_start.stdout ~ worker_start.stderr)"
+          failed_when: worker_start.rc != 0 and ('already running' not in (worker_start.stdout ~ worker_start.stderr))
+          vars:
+            running_pattern: "^\\s*{{ item.id }}\\s+\\S+\\s+running\\s+"
+          when:
+            - not ansible_check_mode
+            - not (vm_inventory.stdout_lines | select('match', running_pattern) | list)
+
+        - name: Verify all three guests report running
+          ansible.builtin.command:
+            argv: [qm, status, "{{ item.id }}"]
+          loop: "{{ lab_guests }}"
+          register: guest_status
+          changed_when: false
+          failed_when: >-
+            guest_status.rc != 0 or guest_status.stdout | trim != 'status: running'
+          when: not ansible_check_mode

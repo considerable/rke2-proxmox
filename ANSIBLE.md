@@ -1,0 +1,61 @@
+# Ansible guest configuration
+
+Run Ansible from the control machine against the three provisioned Ubuntu VMs over SSH. The native Proxmox provisioning script creates the VMs. Ansible uses their verified addresses in a separate guest inventory. Cloud-init can bootstrap the SSH account, public key, and Python. CPU affinity, NUMA memory policy, disks, and the host bridge are Proxmox-side configuration. See [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## RKE2 guest workflow
+
+The three Ubuntu 24.04 guests run RKE2 `v1.36.6+rke2r1`. The checked-in playbook staged the official checksummed release bundle to avoid missing registry tags. A repeat run reported zero changes on all three nodes.
+
+The target inventory has one 4-vCPU, 16 GiB server and two 4-vCPU, 12 GiB agents. These allocations are set during VM provisioning.
+
+1. Create a guest inventory with separate server and agent groups, stable addresses, unique hostnames, and an SSH account with controlled privilege escalation.
+2. Verify the guest prerequisites before deployment. The playbook installs the same pinned RKE2 release and checksummed image bundle on all nodes.
+3. Configure the server and its API address, including its TLS SAN. Start `rke2-server` and wait for it to write the agent token.
+4. Configure the two agents with the server's registration endpoint and join token. The playbook reads the join token from the controller and suppresses sensitive task output. Start `rke2-agent` and wait for both nodes to become Ready.
+5. Verify node readiness, DNS and cross-node networking, secure administrator kubeconfig access, and convergence on a second Ansible run.
+
+The Proxmox VE 7.4 host currently uses [native VM provisioning](proxmox/provision-pve7-guests.sh). For a rebuild, stage the checksummed Ubuntu image as `noble-server-cloudimg-amd64.img` and the operator’s public SSH key as `operator.pub` under `/root/rke2-lab` on Proxmox. Run the host script with `server` and then `workers`. It verifies the SSD and datastore and refuses occupied VM IDs. The `worker-1` and `worker-2` targets can create an individual missing guest after inspecting any partial creation. The [inventory example](ansible/inventory.ini.example) reflects the observed DHCP leases. Verify or reserve the addresses before applying, especially the server address used for agent registration. From the project directory, using a private inventory and verified guest SSH host keys:
+
+```sh
+ansible-playbook -i /path/to/private-inventory.ini ansible/site.yml
+```
+
+The playbook reads the RKE2-generated agent token over privileged SSH and suppresses it in Ansible output. If the AWS monitoring identity is being enabled on a rebuild, configure the chosen public service-account issuer in an operator-managed `/etc/rancher/rke2/config.yaml.d/` drop-in before starting the server. Keep site overrides in drop-ins because Ansible manages the base file.
+
+Use the installed release's [RKE2 quick start](https://docs.rke2.io/install/quickstart) and [requirements](https://docs.rke2.io/install/requirements) when implementing the playbooks.
+
+## Start the lab
+
+Run [start-lab.yml](ansible/start-lab.yml) from the Mac with Ansible, `ipmitool`, and an AWS CLI identity authorized to read `rke2-proxmox/t410/idrac` in `us-west-2`. Use the verified iDRAC address and Proxmox SSH key from the shutdown setup.
+
+```sh
+ansible-playbook -i ansible/power.ini.example ansible/start-lab.yml --check
+ansible-playbook -i ansible/power.ini.example ansible/start-lab.yml
+```
+
+The playbook reads chassis state, powers on an off chassis, waits for authenticated Proxmox SSH, and gives the existing VM autostart configuration time to run. It starts any remaining stopped lab VMs with the controller first, then verifies all three are running. Check mode reads iDRAC status and inspects Proxmox if it is already on. It skips power changes. To check Kubernetes readiness separately, use `kubectl get nodes` with the lab kubeconfig.
+
+IPMI over LAN is enabled on the T410. The AWS-backed read-only iDRAC check and the complete shutdown sequence passed on the live host. Live cold startup passed with Proxmox autostarting all three VMs. The manual VM start fallback was verified in simulation.
+
+## After-hours shutdown
+
+Run [shutdown-lab.yml](ansible/shutdown-lab.yml) from the Mac or another machine that will stay on. It uses SSH and native Proxmox commands for a graceful shutdown, with iDRAC IPMI used for status checks before and after. It stops workers 203 and 202 before controller 201, checks that all VMs and containers are stopped, schedules host poweroff, and waits for iDRAC to report the chassis off. A guest shutdown failure blocks host poweroff.
+
+The control machine needs Ansible, `ipmitool`, and an AWS CLI identity authorized to read `rke2-proxmox/t410/idrac` in `us-west-2`. The private inventory should be based on [power.ini.example](ansible/power.ini.example). Verify or reserve the dedicated iDRAC address before use, enable IPMI over LAN if necessary, and use the verified Proxmox SSH host key. The play retrieves the iDRAC login from AWS before checking chassis status. The example uses configurable IPMI cipher suite 3 on the management LAN.
+
+From the project root:
+
+```sh
+ansible-playbook -i ansible/power.ini.example ansible/shutdown-lab.yml --check
+ansible-playbook -i ansible/power.ini.example ansible/shutdown-lab.yml
+```
+
+Use your private inventory path if the example addresses or accounts differ. Run the second command only when ready to power down. If iDRAC status fails, fix management access and rerun the check. The VMs are configured to start automatically on the next host boot.
+
+## Existing automation
+
+The legacy k3s cluster was removed from the T410. The files below are historical and would recreate the legacy deployment if run.
+
+The checked-in [inventory](inventory.ini) points at the physical `t410`. The [site playbook](site-t410.yml), [variables](group_vars/t410_hosts.yml), and templates configure k3s and Argo CD. [The sudo playbook](passwordless-sudo.yml) manages privilege escalation for that legacy host. Keep that inventory separate from any RKE2 guest inventory. Use [the RKE2 playbook](ansible/site.yml) for the Proxmox guests and keep the site-specific inventory outside version control.
+
+The [original README](LEGACY-K3S.md) preserves the previous k3s runbook and design discussion verbatim, including historical status, access instructions, and Multipass and cloud plans.

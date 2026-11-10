@@ -1,0 +1,8 @@
+write-kubeconfig-mode: "0600"
+node-name: "{{ inventory_hostname }}"
+tls-san:
+{% for san in k3s_tls_sans %}
+  - {{ san | to_json }}
+{% endfor %}
+kubelet-arg:
+  - "fail-swap-on=false"

@@ -1,0 +1,106 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: t410-tutorials
+  namespace: argocd
+spec:
+  description: Independently deployable T410 tutorials and their study portal
+  sourceRepos:
+    - git@github.com:considerable/rke2-proxmox.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: tutorials
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: apps
+      kind: Deployment
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tutorial-portal
+  namespace: argocd
+spec:
+  project: t410-tutorials
+  source:
+    repoURL: git@github.com:considerable/rke2-proxmox.git
+    targetRevision: main
+    path: apps/tutorials/portal
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tutorials
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tutorial-ansible
+  namespace: argocd
+spec:
+  project: t410-tutorials
+  source:
+    repoURL: git@github.com:considerable/rke2-proxmox.git
+    targetRevision: main
+    path: apps/tutorials/ansible
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tutorials
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tutorial-terraform
+  namespace: argocd
+spec:
+  project: t410-tutorials
+  source:
+    repoURL: git@github.com:considerable/rke2-proxmox.git
+    targetRevision: main
+    path: apps/tutorials/terraform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tutorials
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tutorial-proxmox
+  namespace: argocd
+spec:
+  project: t410-tutorials
+  source:
+    repoURL: git@github.com:considerable/rke2-proxmox.git
+    targetRevision: main
+    path: apps/tutorials/proxmox
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tutorials
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

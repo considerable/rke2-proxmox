@@ -1,0 +1,33 @@
+# Start with host/VM monitoring and a small footprint.
+defaultRules:
+  create: false
+alertmanager:
+  enabled: false
+kubeStateMetrics:
+  enabled: false
+nodeExporter:
+  enabled: false
+kubernetesServiceMonitors:
+  enabled: false
+grafana:
+  defaultDashboardsEnabled: false
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+prometheus:
+  prometheusSpec:
+    replicas: 1
+    retention: 3d
+    retentionSize: 2GB
+    additionalScrapeConfigs:
+      - job_name: proxmox
+        metrics_path: /pve
+        scrape_interval: 60s
+        params:
+          target: ["pve.example.invalid"]
+          module: ["default"]
+        static_configs:
+          - targets: ["pve-exporter.monitoring.svc:9221"]
+            labels:
+              instance: pve.example.invalid

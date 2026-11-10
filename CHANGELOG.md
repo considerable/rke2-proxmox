@@ -1,0 +1,276 @@
+# Changelog
+
+## 2026-11-09 — Added the T410 Lab School
+
+Added a browser tutorial portal and separate Ansible, Terraform, and Proxmox services. Each topic contains a lab-specific lesson and ten flash cards. Four Argo CD Applications track the portal and individual decks in the private GitHub repository.
+
+## 2026-11-09 — Removed the Hello World smoke app
+
+Deleted the dedicated Kubernetes namespace, Kustomize sources, and GitOps Application manifest. Removed the app from validation, the dashboard launcher, and current runbooks.
+
+## 2026-11-09 — Reconciled project documentation with the live lab
+
+Rechecked Proxmox VE 7.4-3, the physical uplink and bridge, all three running VMs, and all three RKE2 Ready conditions. Confirmed the direct Helm releases and four Secrets Manager records. Hello World, Argo CD, Grafana, and the exporter had ready deployments. Prometheus returned `pve_up=1` for the host and all three guests after the cold start. Argo CD listed zero Applications, and the Helm inventory had no External Secrets Operator release. Updated the project docs to distinguish the deployed bootstrap from the pending GitHub and monitoring identity integration.
+
+Older entries describe the lab at the time of each check. The pre-install Ubuntu and PERC surveys are historical.
+
+## 2026-11-09 — Verified cold startup with Ansible and iDRAC
+
+Ansible retrieved the iDRAC login from AWS, confirmed the chassis was off, and powered it on. Proxmox took a few minutes to accept SSH. Its boot policy started VMs 201–203 automatically, so Ansible skipped the VM start commands and verified all three running. The web console returned HTTP 200 and Kubernetes reported the controller and both workers Ready after RKE2 finished starting.
+
+## 2026-11-09 — Enabled iDRAC IPMI over LAN and verified graceful shutdown
+
+An in-band IPMI check found that LAN channel 1 had access disabled. Verified its dedicated iDRAC IP and MAC, enabled channel access, and confirmed active and saved settings both reported access available. The factory login remains in AWS Secrets Manager at `rke2-proxmox/t410/idrac`.
+
+The shutdown playbook retrieved the login from AWS and passed its read-only check. It then gracefully shut down VMs 203 and 202, followed by 201, verified that every guest had stopped, and requested Proxmox host poweroff. iDRAC independently reported that the T410 chassis was off.
+
+## 2026-11-09 — AWS secret records and lab startup automation
+
+Terraform created the four `rke2-proxmox/t410/` records in AWS Secrets Manager in `us-west-2`. The AWS CLI uploaded the Grafana and Argo CD bootstrap credentials, the read-only Proxmox exporter configuration, and the operator-confirmed iDRAC login. Each `AWSCURRENT` value matched the uploaded payload on readback. Terraform state holds record metadata and ARNs. The existing dashboard runtime Secrets and bootstrap files are still in use while workload identity and retrieval are wired.
+
+Added the Ansible startup playbook. It reads the iDRAC login from AWS, powers on only if the chassis reports off, waits for Proxmox SSH and guest autostart, then starts only stopped lab VMs. Local simulation covered read-only check mode, power-on, recovery of a missing VM, and a no-change rerun. A live read-only test retrieved the AWS credential but iDRAC did not establish the IPMI v2/RMCP+ session. No live power command was issued.
+
+## 2026-11-09 — After-hours Proxmox and iDRAC shutdown automation
+
+Added a separate Ansible playbook and power inventory example. The play checks iDRAC chassis status from the control machine, shuts down the workers and then the controller through Proxmox, and verifies that all guests are stopped before scheduling host poweroff. iDRAC confirms the final chassis state.
+
+Verified the live guest names and the installed `qm shutdown` options over SSH. A local simulation passed check mode, the worker-timeout guard, ordered shutdown, and an already-off rerun. Live iDRAC authentication and chassis shutdown were still untested at this stage. The later live shutdown entry records the successful verification.
+
+## 2026-11-09 — RKE2, Argo CD, and T410 monitoring verified
+
+All three Ubuntu 24.04.5 guests reported `Ready` on RKE2 `v1.36.6+rke2r1`. Two workers’ leases changed after cloud-init. Verified their identities via unique IPv6 link-local addresses, corrected the inventory, and removed the stale worker registration before the correct worker joined. Imported the checksummed RKE2 release bundle to avoid unavailable registry tags.
+
+Applied the Hello World manifests and installed Argo CD chart `10.16.0` and kube-prometheus-stack chart `89.2.0` directly with Helm. Verified HTTP 200 for the Argo CD UI and the Hello World page. Logged into Grafana and opened the provisioned **Dell T410 / Proxmox** dashboard. Prometheus returned `pve_up=1` for `node/pve` and `qemu/201`, `qemu/202`, and `qemu/203`. A second run of the checked-in Ansible playbook reported zero changes and zero failures on all three guests. The GitOps validation script rendered the Hello World, T410 exporter overlay, and monitoring chart.
+
+Exporter 3.10.1 rejected the Proxmox 7.4 certificate with `Missing Authority Key Identifier`. The T410 overlay pins exporter 3.4.7 and mounts the Proxmox CA. The working scrape retains certificate verification and uses a privilege-separated `PVEAuditor` token. This bootstrap uses private Mac files and Kubernetes runtime Secrets. At bootstrap, GitHub reconciliation and AWS integration were pending. The AWS records and values were created later. GitHub reconciliation and the monitoring IAM/OIDC and External Secrets Operator integration remain pending.
+
+## 2026-11-09 — Why the T410 runs Proxmox VE 7.4
+
+The operator chose 7.4 after discussing the older Xeon hardware and Linux 5.x with Gemini. Proxmox’s release notes confirm that 7.4 shipped with Debian 11.6 Bullseye and Linux 5.15 by default. Intel identifies the Xeon X5660 as Westmere-EP. We have no vendor validation record for this CPU specifically. On this T410, the 7.4-1 installer completed and the installed 7.4-3 host booted kernel `5.15.102-1-pve`. The 9.2-1 attempts had USB I/O and SquashFS errors, so those attempts did not establish a CPU or kernel incompatibility. [Proxmox 7.4 release notes](https://proxmox.com/en/about/company-details/press-releases/proxmox-virtual-environment-7-4) [Intel Xeon X5660 specifications](https://www.intel.com/content/www/us/en/products/sku/47921/intel-xeon-processor-x5660-12m-cache-2-80-ghz-6-40-gts-intel-qpi/specifications.html)
+
+Proxmox VE 7 is past vendor support. The current BPG provider excludes 7.x, so the working VM provisioning path for this host is the project’s native `qm` script. Terraform continues to define the AWS monitoring identity independently. Moving the VM lifecycle to Terraform requires a supported Proxmox/provider pairing and validation of guest import, affinity, and host NUMA memory binding. [Proxmox support lifecycle](https://forum.proxmox.com/threads/proxmox-ve-support-lifecycle.35755/) · [BPG compatibility](https://github.com/bpg/terraform-provider-proxmox#compatibility)
+
+## 2026-11-09 — SSD-backed RKE2 guests and live NUMA verification
+
+SSH with the operator key authenticated to the previously verified Proxmox host. `pvesm status`, `pvs --noheadings -o pv_name,vg_name`, `udevadm info --query=property --name=/dev/sda`, and `/etc/pve/storage.cfg` confirmed that `local-lvm` uses thin pool `pve/data` on SSD partition `/dev/sda3`, with SSD serial `36a4badb02ea338002a64e4f911e7223a`. The backup HDD was excluded. `/dev/kvm` was present. Linux reported `32977252 kB` on host NUMA node 0 and `32949792 kB` on node 1. The `thread_siblings_list` files confirmed the worker sibling pairs.
+
+Used the native Proxmox `qm` and cloud-init path because the installed 7.4 release is outside the intended Terraform provider support matrix. The Ubuntu 24.04 AMD64 cloud image matched the published SHA-256 `04e8f2461a16a44e78a370284471f29616cdd9baf1893df25807b71f985b6c94`. All three guests booted with 64 GiB thin-provisioned disks and VirtIO NICs on `vmbr0`. Enabled start-on-boot in server/worker order. DHCP addresses are observations and should be reserved before relying on them across reboots.
+
+| VM | Observed IPv4 | Allowed CPUs on every `CPU */KVM` thread | Guest RAM mapping sample |
+| --- | --- | --- | --- |
+| 201, server | `192.168.12.221` | `0,2,4,6` | `bind:0 N0=927232` |
+| 202, worker 1 | `192.168.12.222` | `1,3,13,15` | `bind:1 N1=575488` |
+| 203, worker 2 | `192.168.12.223` | `5,7,17,19` | `bind:1 N1=496640` |
+
+Read `/proc/<qemu-pid>/task/*/status` for thread affinity and `/proc/<qemu-pid>/numa_maps` for the bound RAM mapping. Counts are resident 4 KiB pages at sampling time. Some `iou-wrk-*` threads allowed all logical CPUs on the assigned socket. These checks do not establish exclusive CPU ownership or prove locality under sustained load.
+
+The Rancher stable channel resolved to RKE2 `v1.36.6+rke2r1`. The installer succeeded, but startup hit unavailable Docker Hub image tags. Downloaded the official release bundle and verified SHA-256 `a9e5562b2ee450fa99474640fafd8a874a8012a205d98b12a0e19fd052ae60ac` before staging it for RKE2 import. GitHub GitOps and AWS Secrets Manager wiring still require the repository and public issuer inputs.
+
+## 2026-11-09 — Proxmox host online
+
+The Proxmox VE 7.4-1 installer completed on the T410. The authenticated dashboard and host console report `pve-manager/7.4-3`, kernel `5.15.102-1-pve`, node `pve`, management bridge `vmbr0` at `192.168.12.168/24`, and active `local` and `local-lvm` storage. No VMs were listed. The host reports two NUMA nodes with the same even/odd logical CPU grouping as the Ubuntu survey, and `qm help set` lists affinity and NUMA options. Live guest placement still needs validation.
+
+The Mac verified the new SSH host fingerprint against the authenticated web console. No existing key authenticated as root. VM provisioning and the RKE2 guest playbook remain pending. The current BPG Terraform provider excludes Proxmox VE 7.x, so select and validate the deployment path before provisioning. [BPG support matrix](https://github.com/bpg/terraform-provider-proxmox#compatibility)
+
+## 2026-11-09 — Installer media failure and off-host backup
+
+The T410 booted the Proxmox VE 9.2-1 Kingston installer. The rear-port attempt logged a USB reset and disconnect, read errors on the installer device, and SquashFS failures before disk selection. The front-port retry hung at initial ramdisk load. The front LCD showed a PERC battery failure warning during the retry.
+
+After booting Ubuntu, read-only MegaCLI status reported the PERC battery Optimal and fully charged and both virtual disks Optimal. Both current policies reported write-back with no write cache if the battery is bad. The controller log includes pending battery relearn messages and reported normal battery temperature and capacity above threshold at initialization. The LCD warning remains unresolved. Ubuntu did not detect an optical drive.
+
+Copied the curated HDD backup to a private, 174 MiB compressed archive on the Mac. Verified gzip integrity, checked the archive listing for both home directories and the backup status file, and created and verified a SHA-256 checksum. A GnuPG runtime socket was omitted by tar. No internal disk was formatted.
+
+## 2026-11-09 — iDRAC discovery and LAN access
+
+The T410 exposed the Dell iDRAC6 controller over its local IPMI interface. Temporary Ubuntu IPMI tools reported firmware 2.90, dedicated NIC mode, and MAC `84:2b:2b:46:57:3d`. The controller initially used static IPv4 `192.168.0.120`, outside the home LAN. Changed the iDRAC IPv4 source to DHCP. The router leased `192.168.12.170`. Verified the MAC and HTTPS login response from the Mac, including through a private SSH tunnel.
+
+Authenticated console and Virtual Media access are pending. The approved Proxmox target is PERC target 0, the SSD. The HDD holds the verified file backup.
+
+## 2026-11-09 — Curated SSD backup before Proxmox
+
+The selected Proxmox target is the 2 TB SSD, PERC target 0, `ID_SERIAL=36a4badb02ea338002a64e4f911e7223a`. The active Ubuntu installation remains on that disk. The 698.1 GiB HDD is the backup destination and must be excluded from the installer.
+
+Created `/t410-curated-backup-20261109-051051` on the HDD ext4 filesystem (UUID `69ea3768-c7fe-4d2b-943a-d7bc97c79f34`). It uses 386 MiB and contains selected home and root files, source projects, configuration, and package and disk inventories. The backup is root-readable and may contain private credentials. The adjacent `exclusions.txt` records the filtered paths, including old Kubernetes and Docker runtime data, caches, downloaded models and installers, and Python virtual environments. The superseded partial full-system copy was removed.
+
+An rsync checksum comparison returned no differences for the selected files, and a sample restore matched the source. Both Docker units were stopped afterward. No active Time Machine share or configured Mac destination was found during the checks. This is a file backup on the same server. Proxmox has not been installed.
+
+## 2026-11-09 — PERC physical disk and battery inventory
+
+Installed Broadcom MegaCLI 8.07.14 on the T410 under `/opt/MegaRAID/MegaCli` with a wrapper at `/usr/local/sbin/MegaCli64`. Ubuntu Jammy ncurses and tinfo ABI 5 libraries were extracted from signed Ubuntu packages and kept private to the utility.
+
+Read-only commands over SSH were `sudo MegaCli64 -PDList -aALL -NoLog`, `sudo MegaCli64 -LDInfo -Lall -aALL -NoLog`, `sudo MegaCli64 -CfgDsply -aALL -NoLog`, and `sudo MegaCli64 -AdpBbuCmd -GetBbuStatus -aALL -NoLog`. All four returned MegaCLI exit code `0x00`.
+
+| PERC virtual disk | Physical disk | Media | Controller state |
+| --- | --- | --- | --- |
+| VD 0 / target 0, 1.818 TiB, Ubuntu root | Enclosure 32 slot 0, WDC WDS200T2B0A-00SM50 | SSD | Optimal, one-disk RAID 0 |
+| VD 1 / target 1, 698.125 GiB, older filesystem | Enclosure 32 slot 1, Hitachi HDS721075KLA330 | HDD | Optimal, one-disk RAID 0 |
+
+Both drives were online with zero reported media errors and predictive failures. The controller battery was Optimal and fully charged, and both virtual disks reported write-back caching. Linux marked both logical disks rotational, so the PERC inventory supersedes that flag for physical media. The drives are separate and neither virtual disk has redundancy. Boot selection and backups remain unverified.
+
+The smaller HDD remains the proposed Proxmox target if preserving Ubuntu in place is the priority. For SSD-backed RKE2 and etcd, the larger disk is the faster candidate once the Ubuntu and Docker data have a verified off-host backup and the disk is explicitly cleared for reuse.
+
+## 2026-11-09 — Pre-install storage survey
+
+Read-only checks over SSH used `lsblk`, `blkid`, `sfdisk -d`, `udevadm info`, `df`, `du -x`, `findmnt`, `dumpe2fs -h`, `debugfs -R` without write mode, and `docker inspect` for mounted volumes.
+
+| Logical disk | Stable PERC serial | Observed contents |
+| --- | --- | --- |
+| 1.8 TiB, currently `/dev/sda` | `36a4badb02ea338002a64e4f911e7223a` | Active Ubuntu root and EFI partition. Root uses about 80 GiB, including about 54 GiB under `/home`. Active Docker volumes are on this filesystem. |
+| 698.1 GiB, currently `/dev/sdb` | `36a4badb02ea33800ff00008207f4ce48` | Unmounted disk with an EFI partition and an older ext4 system filesystem. The latter was last mounted at `/mnt/700g` and contains `/home/user` and `/home/bk`. The superblock reports approximately 81 GiB of allocated blocks, including filesystem overhead. |
+
+Both devices are PERC H700 logical disks. Physical member count, RAID levels, and controller health remain unverified. The short udev `ID_WWN` value was identical for the two devices. Use the full `ID_SERIAL` to distinguish them and confirm the match in the installer environment.
+
+Proposed target is the 698.1 GiB logical disk after a verified off-host backup. Use ext4/LVM and preserve the active Ubuntu logical disk as a boot fallback. A successful file restore, verified PERC health and boot configuration, and explicit selection of the intended disk are prerequisites to installation. No backup or disk changes were made during the survey.
+
+## 2026-11-09 — Retired the legacy T410 k3s cluster
+
+- Verified that the T410 was running Ubuntu and a single-node k3s cluster with Argo CD. Kubernetes reported no persistent volumes or claims. The custom k3s install had no bundled uninstall script.
+- Stopped and removed the cluster, including Argo CD, the datastore, runtime files, pod logs, k3s configuration, and its systemd service. Removed the k3s network interfaces. Separate Docker containers were still running after removal.
+- Remaining host firewall chains were left in place because deleting rules by prefix could affect unrelated Kubernetes workloads running in Docker. The legacy Argo CD tunnel became unavailable after cluster removal.
+- Bare-metal Proxmox, the RKE2 VMs, and the Grafana and Argo CD endpoints are pending. Monitoring will be deployed only on RKE2.
+
+## 2026-11-09 — Terraform-managed AWS identity for monitoring secrets
+
+- Added a separate Terraform root for the IAM OIDC provider and role. Trust is restricted to the monitoring service account and STS audience. The role can read only the two configured Secrets Manager ARNs, with optional KMS decryption restricted to those secrets.
+- Added Terraform output for the ESO service account, namespace-scoped SecretStore, and two ExternalSecrets. Argo CD syncs the generated references separately from the monitoring apps. Git and Terraform carry identifiers while AWS stores the values.
+- Documented off-host OIDC discovery and state, bootstrap order, and rebuild and rotation steps. Terraform formatting, schema validation, and two mocked plan checks passed. Live federation and secret sync are pending site-specific setup.
+
+## 2026-11-09 — GitOps monitoring for the T410
+
+- Added manually synced Argo CD Applications for Hello World, the Proxmox VE exporter, and the pinned Prometheus/Grafana chart. The exporter uses a read-only Proxmox token provided through a Kubernetes Secret. Grafana credentials are also supplied separately.
+- Added a portable CI check that renders both Kustomize apps and the Helm chart without lab credentials. Git holds the desired configuration. Argo CD owns workload delivery while Terraform and Ansible retain responsibility for provisioning and guest setup.
+- The monitoring chart starts with one Prometheus replica, a 60-second Proxmox scrape interval, and ephemeral storage. The [monitoring runbook](apps/monitoring/README.md) covers bootstrap, TLS, sync order, persistence, and verification.
+- Local rendering was verified. A Git repository URL, reachable Proxmox endpoint, and live RKE2/Argo CD setup are needed for deployment and metrics validation.
+
+## 2026-11-09 — VS Code agent setup
+
+Linked the VS Code quick start from the README and documented how to start a session, select a built-in agent, and use the shared project instructions.
+
+## 2026-11-09 — Agent workflow and Hello World smoke test
+
+Added shared agent instructions, Terraform and Ansible task briefs, and an optional Bedrock review example. Added a static HTTP smoke app with a Kubernetes Deployment and ClusterIP Service. Its manifests rendered locally with kubectl Kustomize. Deployment and cluster HTTP checks are pending.
+
+## 2026-11-09 — Revised VM sizing for NUMA locality
+
+- Kept 4 vCPU on all three VMs and 16 GiB RAM on the controller. Reduced each worker from 16 GiB to 12 GiB, bringing guest RAM from 48 GiB to 40 GiB.
+- Updated the proposed placement to bind the controller to host NUMA node 0 and both workers to node 1. The workers total 24 GiB on node 1, leaving about 7.4 GiB before host and VM overhead. Each worker's proposed CPU mask uses two separate physical cores with both Hyper-Thread siblings.
+- Updated the project overview, architecture diagram, and Ansible guest guide. The CPU masks and memory binding are pending Proxmox runtime validation.
+
+## 2026-11-09 — T410 survey and RKE2 lab design
+
+The project was renamed from `k3s-ansible` to `rke2-proxmox`. Added a project overview and a proposed Proxmox/RKE2 architecture. Reworked the former README into a guest configuration guide and kept the original text in [LEGACY-K3S.md](LEGACY-K3S.md). The existing playbooks, inventory, variables, and templates were preserved.
+
+### SSH survey
+
+The first network-restricted attempt returned `ssh: connect to host t410 port 22: Operation not permitted`. The authorized retry reached `t410`, and noninteractive `sudo -n` succeeded for the privileged reads below. Commands were read-only. Outputs are excerpts from the observed Ubuntu host.
+
+```sh
+ssh -o BatchMode=yes -o ConnectTimeout=7 t410 '
+  hostname; grep PRETTY_NAME /etc/os-release
+  lscpu
+  lscpu -e=CPU,NODE,SOCKET,CORE,ONLINE
+  for f in /sys/devices/system/cpu/cpu[0-9]*/topology/thread_siblings_list; do
+    cat "$f"
+  done | sort -Vu
+  for n in /sys/devices/system/node/node[0-9]*; do
+    echo "$n"; cat "$n/cpulist" "$n/distance"; grep MemTotal "$n/meminfo"
+  done
+  free -h
+  lsblk -e7 -o NAME,SIZE,TYPE,MODEL,ROTA,FSTYPE,MOUNTPOINTS
+  findmnt -n -o SOURCE,FSTYPE /
+  ip -br link show eno1; ip -br link show eno2
+  ip -br -4 addr show eno1; ip -4 route show default
+  cat /sys/class/net/eno1/speed
+  ls -l /dev/kvm; lsmod | grep "^kvm"
+  command -v pveversion || echo "pveversion not found in PATH"
+  systemctl is-active k3s
+'
+```
+
+```text
+t410
+PRETTY_NAME="Ubuntu 24.04.1 LTS"
+Architecture: x86_64
+CPU(s): 24
+On-line CPU(s) list: 0-23
+Model name: Intel(R) Xeon(R) CPU X5660 @ 2.80GHz
+Thread(s) per core: 2
+Core(s) per socket: 6
+Socket(s): 2
+Virtualization: VT-x
+NUMA node(s): 2
+NUMA node0 CPU(s): 0,2,4,6,8,10,12,14,16,18,20,22
+NUMA node1 CPU(s): 1,3,5,7,9,11,13,15,17,19,21,23
+Vulnerability Itlb multihit: KVM: Mitigation: VMX disabled
+/sys/devices/system/node/node0
+0,2,4,6,8,10,12,14,16,18,20,22
+10 20
+Node 0 MemTotal:       33023384 kB
+/sys/devices/system/node/node1
+1,3,5,7,9,11,13,15,17,19,21,23
+20 10
+Node 1 MemTotal:       32903928 kB
+               total        used        free      shared  buff/cache   available
+Mem:            62Gi       4.0Gi        50Gi       582Mi       9.8Gi        58Gi
+Swap:          2.0Gi          0B       2.0Gi
+```
+
+The CPU table mapped socket 0 to node 0 and socket 1 to node 1. The sysfs sibling lists were `0,12`, `1,13`, `2,14`, `3,15`, `4,16`, `5,17`, `6,18`, `7,19`, `8,20`, `9,21`, `10,22`, and `11,23`. The CPU flags included `vmx` and `ept`. There are 12 physical cores and 24 logical CPUs.
+
+```text
+NAME     SIZE TYPE MODEL     ROTA FSTYPE
+sda      1.8T disk PERC H700    1
+sdb    698.1G disk PERC H700    1
+/dev/sda3 ext4
+eno1: UP, LOWER_UP, 192.168.12.168/24
+eno2: DOWN, NO-CARRIER
+default via 192.168.12.1 dev eno1 proto dhcp src 192.168.12.168 metric 100
+1000
+crw-rw----+ 1 root kvm 10, 232 Nov  8 16:36 /dev/kvm
+kvm_intel             487424  0
+kvm                  1404928  1 kvm_intel
+pveversion not found in PATH
+active
+```
+
+The `1000` is the observed `eno1` link speed in Mb/s. The last line is the k3s service state. A separate `ip -4 route` read showed existing local networks `10.42.0.0/24` (CNI), `172.17.0.0/16` (Docker), and `172.19.0.0/16` (Docker bridge).
+
+### Privileged checks
+
+```sh
+ssh -o BatchMode=yes -o ConnectTimeout=7 t410 '
+  sudo -n dmidecode -s system-product-name
+  sudo -n dmidecode -s bios-version
+  sudo -n dmidecode -t memory |
+    grep -E "Error Correction Type:|^[[:space:]]+(Size|Locator|Bank Locator|Speed|Configured Memory Speed):"
+  sudo -n lspci -nn | grep -Ei "ethernet|raid"
+  sudo -n dmesg | grep -E "DMAR: Intel|kvm_intel:"
+  for c in perccli storcli MegaCli megacli; do command -v "$c"; done
+'
+```
+
+```text
+PowerEdge T410
+1.4.7
+Error Correction Type: Multi-bit ECC
+DIMM_A1, DIMM_A2, DIMM_A3, DIMM_A4: 8 GB each
+DIMM_B1, DIMM_B2, DIMM_B3, DIMM_B4: 8 GB each
+Bank Locator: Not Specified
+Speed: 1333 MT/s
+01:00.0 Ethernet controller: Broadcom NetXtreme II BCM5716 Gigabit Ethernet [14e4:163b]
+01:00.1 Ethernet controller: Broadcom NetXtreme II BCM5716 Gigabit Ethernet [14e4:163b]
+05:00.0 RAID bus controller: Broadcom / LSI MegaRAID SAS 2108 [1000:0079]
+DMAR: Intel(R) Virtualization Technology for Directed I/O
+kvm_intel: VM_EXIT_LOAD_IA32_PERF_GLOBAL_CTRL does not work properly. Using workaround
+```
+
+The DIMM lines group identical results from the eight slots. SMBIOS reports 64 GiB of populated DIMMs in the A and B slot groups. The speed is the reported DIMM rating. Linux reported about 31.49 GiB and 31.38 GiB usable on nodes 0 and 1 respectively. Use the kernel's node and CPU map for VM placement. The firmware output did not supply DIMM bank identifiers or establish a slot-to-Linux-node mapping.
+
+### Checks still open
+
+| Check | Status |
+| --- | --- |
+| Physical drive models, RAID levels, member and battery health, write latency | The OS exposed PERC logical disks. None of the queried RAID utilities resolved on PATH. The physical layout, health and performance remain unverified. |
+| Proxmox boot, drivers, and accelerated VM execution | Ubuntu was running and `pveversion` was unavailable on PATH. No Proxmox boot or VM test was performed. The ITLB status line and the loaded KVM driver warrant a runtime acceleration check. |
+| Proxmox affinity, NUMA binding and guest performance | No VM settings or running QEMU threads were observed. The proposed allocation requires validation after installation. |
+| Secondary NIC uplink and lab VLAN | `eno2` showed no carrier. Switch/VLAN configuration and connectivity were outside the SSH survey. |

@@ -1,0 +1,403 @@
+---
+- name: Configure t410 as a single-node k3s and Argo CD host
+  hosts: t410_hosts
+  become: true
+  gather_facts: true
+
+  vars:
+    k3s_arch: "{{ ansible_architecture }}"
+    k3s_release_url: "https://github.com/k3s-io/k3s/releases/download/{{ k3s_version | urlencode }}/{{ k3s_binary_name[k3s_arch] }}"
+    helm_arch: "{{ 'arm64' if k3s_arch == 'aarch64' else 'amd64' }}"
+    helm_archive_name: "helm-{{ helm_version }}-linux-{{ helm_arch }}.tar.gz"
+    helm_archive_path: "/var/tmp/{{ helm_archive_name }}"
+    helm_unpack_path: "/var/tmp/helm-{{ helm_version }}-linux-{{ helm_arch }}"
+    argocd_values_path: "/etc/rancher/k3s/argocd-values.yaml"
+    argocd_project_path: "/etc/rancher/k3s/argocd-agent-project.yaml"
+    argocd_namespace_path: "/etc/rancher/k3s/argocd-namespace.yaml"
+    agent_namespace_path: "/etc/rancher/k3s/ci-cd-namespace.yaml"
+    kubeconfig_local_dir: "{{ lookup('env', 'HOME') }}/.kube"
+    kubeconfig_local_path: "{{ kubeconfig_local_dir }}/t410-admin.yaml"
+
+  pre_tasks:
+    - name: Validate target operating system and supported architecture
+      ansible.builtin.assert:
+        that:
+          - ansible_distribution == "Ubuntu"
+          - ansible_distribution_version is version("22.04", ">=")
+          - k3s_arch in ["x86_64", "aarch64"]
+          - k3s_api_host | length > 0
+          - k3s_tls_sans | length > 0
+        fail_msg: >-
+          This playbook supports Ubuntu 22.04 or newer on amd64/aarch64.
+          Set k3s_api_host and k3s_tls_sans to names or addresses reachable
+          by Kubernetes clients.
+
+    - name: Refuse to replace an unmanaged k3s service
+      ansible.builtin.stat:
+        path: /etc/k3s-ansible-managed
+      register: k3s_managed_marker
+
+    - name: Check for an existing k3s systemd service
+      ansible.builtin.stat:
+        path: /etc/systemd/system/k3s.service
+      register: k3s_service_file
+
+    - name: Require existing k3s service to be managed by this playbook
+      ansible.builtin.assert:
+        that:
+          - not k3s_service_file.stat.exists or k3s_managed_marker.stat.exists
+        fail_msg: >-
+          An unmanaged /etc/systemd/system/k3s.service already exists.
+          Review and migrate it before running this playbook; it will not
+          overwrite an existing k3s installation.
+
+  tasks:
+    - name: Install host prerequisites
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - iptables
+          - iproute2
+          - tar
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Load required Kubernetes kernel modules
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/k3s.conf
+        content: |
+          overlay
+          br_netfilter
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Activate required Kubernetes kernel modules
+      ansible.builtin.command:
+        argv:
+          - modprobe
+          - "{{ item }}"
+      loop:
+        - overlay
+        - br_netfilter
+      changed_when: false
+
+    - name: Configure required Kubernetes network sysctls
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/90-k3s.conf
+        content: |
+          net.bridge.bridge-nf-call-iptables = 1
+          net.bridge.bridge-nf-call-ip6tables = 1
+          net.ipv4.ip_forward = 1
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Apply sysctl settings
+
+    - name: Apply host tuning before starting k3s
+      ansible.builtin.meta: flush_handlers
+
+    - name: Download verified k3s binary
+      ansible.builtin.get_url:
+        url: "{{ k3s_release_url }}"
+        dest: /usr/local/bin/k3s
+        checksum: "sha256:{{ k3s_sha256[k3s_arch] }}"
+        owner: root
+        group: root
+        mode: "0755"
+      notify: Restart k3s
+
+    - name: Create k3s configuration directory
+      ansible.builtin.file:
+        path: /etc/rancher/k3s
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Configure the k3s server
+      ansible.builtin.template:
+        src: templates/k3s-config.yaml.j2
+        dest: /etc/rancher/k3s/config.yaml
+        owner: root
+        group: root
+        mode: "0600"
+      notify: Restart k3s
+
+    - name: Install the managed k3s systemd unit
+      ansible.builtin.template:
+        src: templates/k3s.service.j2
+        dest: /etc/systemd/system/k3s.service
+        owner: root
+        group: root
+        mode: "0644"
+      notify:
+        - Reload systemd
+        - Restart k3s
+
+    - name: Mark the k3s service as managed by this playbook
+      ansible.builtin.copy:
+        dest: /etc/k3s-ansible-managed
+        content: "Managed by site-t410.yml\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Apply k3s binary and configuration changes
+      ansible.builtin.meta: flush_handlers
+
+    - name: Enable and start k3s
+      ansible.builtin.systemd:
+        name: k3s
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    - name: Wait for the k3s kubeconfig
+      ansible.builtin.wait_for:
+        path: /etc/rancher/k3s/k3s.yaml
+        timeout: 300
+
+    - name: Wait for the k3s API to become ready
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/k3s
+          - kubectl
+          - get
+          - nodes
+          - --request-timeout=10s
+      register: k3s_api_ready
+      changed_when: false
+      retries: 30
+      delay: 5
+      until: k3s_api_ready.rc == 0
+
+    - name: Wait for the k3s node to become Ready
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/k3s
+          - kubectl
+          - wait
+          - --for=condition=Ready
+          - node
+          - --all
+          - --timeout=300s
+      changed_when: false
+
+    - name: Write the Argo CD namespace manifest
+      ansible.builtin.template:
+        src: templates/argocd-namespace.yaml.j2
+        dest: "{{ argocd_namespace_path }}"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Create the Argo CD namespace
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/k3s
+          - kubectl
+          - apply
+          - -f
+          - "{{ argocd_namespace_path }}"
+      register: argocd_namespace_apply
+      changed_when: "' created' in argocd_namespace_apply.stdout"
+
+    - name: Write the CI/CD workload namespace manifest
+      ansible.builtin.template:
+        src: templates/ci-cd-namespace.yaml.j2
+        dest: "{{ agent_namespace_path }}"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Create the isolated CI/CD workload namespace
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/k3s
+          - kubectl
+          - apply
+          - -f
+          - "{{ agent_namespace_path }}"
+      register: agent_namespace_apply
+      changed_when: "' created' in agent_namespace_apply.stdout"
+
+    - name: Install the Helm archive
+      ansible.builtin.get_url:
+        url: "https://get.helm.sh/{{ helm_archive_name }}"
+        dest: "{{ helm_archive_path }}"
+        checksum: "sha256:{{ helm_sha256[k3s_arch] }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Create versioned Helm extraction directory
+      ansible.builtin.file:
+        path: "{{ helm_unpack_path }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Extract Helm
+      ansible.builtin.unarchive:
+        src: "{{ helm_archive_path }}"
+        dest: "{{ helm_unpack_path }}"
+        remote_src: true
+        creates: "{{ helm_unpack_path }}/linux-{{ helm_arch }}/helm"
+
+    - name: Install Helm binary
+      ansible.builtin.copy:
+        src: "{{ helm_unpack_path }}/linux-{{ helm_arch }}/helm"
+        dest: /usr/local/bin/helm
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Add the official Argo CD Helm chart repository
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/helm
+          - repo
+          - add
+          - argo
+          - https://argoproj.github.io/argo-helm
+          - --force-update
+      changed_when: false
+
+    - name: Refresh Helm chart repository metadata
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/helm
+          - repo
+          - update
+          - argo
+      changed_when: false
+
+    - name: Configure Argo CD RBAC and its CI/CD account
+      ansible.builtin.template:
+        src: templates/argocd-values.yaml.j2
+        dest: "{{ argocd_values_path }}"
+        owner: root
+        group: root
+        mode: "0600"
+      register: argocd_values_file
+
+    - name: Inspect the installed Argo CD Helm release
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/helm
+          - list
+          - --namespace
+          - argocd
+          - --filter
+          - "^argo-cd$"
+          - --output
+          - json
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+      register: argocd_helm_list
+      changed_when: false
+
+    - name: Record installed Argo CD release details
+      ansible.builtin.set_fact:
+        argocd_release_installed: "{{ (argocd_helm_list.stdout | from_json | length) > 0 }}"
+        argocd_installed_chart: >-
+          {{ (argocd_helm_list.stdout | from_json | first).chart
+             if (argocd_helm_list.stdout | from_json | length) > 0 else "" }}
+
+    - name: Install or update Argo CD with the pinned chart version
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/helm
+          - upgrade
+          - --install
+          - argo-cd
+          - argo/argo-cd
+          - --namespace
+          - argocd
+          - --version
+          - "{{ argocd_chart_version }}"
+          - --values
+          - "{{ argocd_values_path }}"
+          - --wait
+          - --atomic
+          - --timeout
+          - 10m
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+      when: >-
+        not argocd_release_installed
+        or argocd_installed_chart != "argo-cd-" ~ argocd_chart_version
+        or argocd_values_file.changed
+      register: argocd_helm_upgrade
+
+    - name: Install the scoped Argo CD project for the CI/CD agent
+      ansible.builtin.template:
+        src: templates/argocd-agent-project.yaml.j2
+        dest: "{{ argocd_project_path }}"
+        owner: root
+        group: root
+        mode: "0600"
+      register: argocd_project_file
+
+    - name: Apply the scoped Argo CD project
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/k3s
+          - kubectl
+          - apply
+          - -f
+          - "{{ argocd_project_path }}"
+      register: argocd_project_apply
+      changed_when: "' created' in argocd_project_apply.stdout or ' configured' in argocd_project_apply.stdout"
+
+    - name: Create the local kubeconfig directory
+      ansible.builtin.file:
+        path: "{{ kubeconfig_local_dir }}"
+        state: directory
+        mode: "0700"
+      become: false
+      delegate_to: localhost
+
+    - name: Read the human administrator kubeconfig
+      ansible.builtin.slurp:
+        src: /etc/rancher/k3s/k3s.yaml
+      register: k3s_admin_kubeconfig
+      no_log: true
+
+    - name: Install the human administrator kubeconfig on the control node
+      ansible.builtin.copy:
+        content: >-
+          {{ k3s_admin_kubeconfig.content | b64decode
+             | regex_replace('https://127\\.0\\.0\\.1:6443',
+                            'https://' ~ k3s_api_host ~ ':6443') }}
+        dest: "{{ kubeconfig_local_path }}"
+        mode: "0600"
+      no_log: true
+      become: false
+      delegate_to: localhost
+
+  handlers:
+    - name: Apply sysctl settings
+      ansible.builtin.command:
+        argv:
+          - sysctl
+          - -w
+          - "{{ item }}"
+      loop:
+        - net.bridge.bridge-nf-call-iptables=1
+        - net.bridge.bridge-nf-call-ip6tables=1
+        - net.ipv4.ip_forward=1
+
+    - name: Reload systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Restart k3s
+      ansible.builtin.systemd:
+        name: k3s
+        state: restarted

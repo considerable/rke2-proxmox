@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: {{ argocd_agent_project }}
+  namespace: argocd
+spec:
+  description: Restricted CI/CD application project
+  sourceRepos:
+{% if argocd_agent_source_repos | length > 0 %}
+{% for repo in argocd_agent_source_repos %}
+    - {{ repo | to_json }}
+{% endfor %}
+{% else %}
+    []
+{% endif %}
+  destinations:
+    - namespace: {{ argocd_agent_namespace | to_json }}
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: Secret
+    - group: ""
+      kind: ServiceAccount
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding

@@ -1,0 +1,2 @@
+[proxmox_shutdown]
+pve ansible_host=192.168.12.168 ansible_user=root idrac_host=192.168.12.170 idrac_cipher_suite=3

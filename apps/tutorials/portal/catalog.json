@@ -1,0 +1,5 @@
+[
+  {"id":"ansible","title":"Ansible","tag":"CONFIGURE","summary":"Bring Ubuntu guests into RKE2 and operate the T410 safely."},
+  {"id":"terraform","title":"Terraform","tag":"DECLARE","summary":"Manage off-host AWS secret records and understand the Proxmox provider boundary."},
+  {"id":"proxmox","title":"Proxmox","tag":"VIRTUALIZE","summary":"Trace the SSD, network bridge, and NUMA placement on the Westmere-EP host."}
+]
