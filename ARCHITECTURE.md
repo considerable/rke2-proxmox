@@ -64,7 +64,7 @@ The controller and its embedded etcd run on one VM. A controller outage interrup
 
 ## Power and workloads
 
-[T410 Lab School](apps/tutorials/README.md) runs as a portal and seven independent tutorial services. Argo CD tracks each component as its own Application in the tutorials namespace. The portal uses same-origin proxy routes and keeps study progress in the learner’s browser.
+[T410 Lab School](apps/tutorials/README.md) runs as a portal and eleven independent tutorial services. Argo CD tracks each component as its own Application in the tutorials namespace. The portal uses same-origin proxy routes and keeps study progress in the learner’s browser.
 
 [Ansible power playbooks](ANSIBLE.md#start-the-lab) retrieve the iDRAC credential from AWS Secrets Manager. Shutdown stops both workers before the controller and uses iDRAC to confirm physical power off. Startup powers on through iDRAC, waits for Proxmox, and starts any lab VMs that autostart missed. The live cold start used Proxmox autostart for all three VMs.
 

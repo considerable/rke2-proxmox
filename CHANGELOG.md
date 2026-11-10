@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-09 — Added Codex and CI/CD decks
+
+Added independently deployable Codex, GitHub Actions, GitLab CI/CD, and Jenkins lessons and ten flash cards per topic. The CI lessons use the repository render check as an example. No CI service is installed by the tutorial Applications.
+
 ## 2026-11-09 — Expanded T410 Lab School
 
 Added independently deployable RKE2, Argo CD, Helm, and Python 3 lessons and ten flash cards for each topic. The portal now lists seven decks.

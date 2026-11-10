@@ -1,0 +1,78 @@
+{
+  "id": "github-actions",
+  "title": "GitHub Actions for pull-request checks",
+  "sections": [
+    {
+      "title": "01 / Separate CI from deployment",
+      "body": "GitHub Actions workflows live in .github/workflows. A pull-request workflow could validate this repository while Argo CD continues to pull desired state from main. This lesson illustrates a workflow. The repo currently uses the script directly.",
+      "command": "sh ci/validate-gitops.sh"
+    },
+    {
+      "title": "02 / Read the workflow structure",
+      "body": "The trigger starts the workflow. A job selects a runner using runs-on, then executes ordered steps. This fragment assumes a checkout step and a runner with Helm and kubectl already available.",
+      "command": "on: [pull_request]\npermissions:\n  contents: read\njobs:\n  validate:\n    runs-on: ubuntu-latest\n    steps:\n      # Add checkout and install pinned Helm and kubectl first.\n      - run: sh ci/validate-gitops.sh"
+    },
+    {
+      "title": "03 / Keep validation unprivileged",
+      "body": "The validation script renders Kustomize and the pinned monitoring chart. The runner needs access to chart sources. It can validate without a T410 kubeconfig, AWS secret access, or an iDRAC credential.",
+      "command": "git diff --check\nsh ci/validate-gitops.sh"
+    },
+    {
+      "title": "04 / Follow the commit into Argo CD",
+      "body": "A successful check can inform merge rules. Once a reviewed change lands on main, the existing tutorial Applications reconcile it. Compare their Git revision, sync state, and health with the commit you intended to deploy.",
+      "command": "git rev-parse HEAD\nkubectl -n argocd get applications"
+    }
+  ],
+  "cards": [
+    {
+      "id": "path",
+      "question": "Where are GitHub Actions workflows defined?",
+      "answer": "In YAML files under .github/workflows/."
+    },
+    {
+      "id": "event",
+      "question": "What does on: [pull_request] select?",
+      "answer": "The pull_request event as a workflow trigger."
+    },
+    {
+      "id": "runner",
+      "question": "What does runs-on select?",
+      "answer": "The runner environment for the job."
+    },
+    {
+      "id": "steps",
+      "question": "What does a run step do?",
+      "answer": "It executes a shell command on the runner."
+    },
+    {
+      "id": "access",
+      "question": "What token permission is enough for reading repository contents?",
+      "answer": "contents: read, when the job only needs repository read access."
+    },
+    {
+      "id": "tools",
+      "question": "What tools does this repo’s render check use?",
+      "answer": "kubectl with Kustomize support and Helm."
+    },
+    {
+      "id": "secrets",
+      "question": "Does the render check need AWS or iDRAC secrets?",
+      "answer": "No. It renders manifests without contacting the T410 or AWS Secrets Manager."
+    },
+    {
+      "id": "gate",
+      "question": "How can validation influence merging?",
+      "answer": "Configure a matching required check in branch protection or a ruleset."
+    },
+    {
+      "id": "deploy",
+      "question": "What actually deploys a tutorial after merge?",
+      "answer": "Argo CD reconciles the tutorial Application from main."
+    },
+    {
+      "id": "health",
+      "question": "What should you check after the merge?",
+      "answer": "The deployed revision, Argo CD sync and health, and the live deck route."
+    }
+  ]
+}

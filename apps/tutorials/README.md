@@ -1,6 +1,6 @@
 # T410 Lab School
 
-The portal serves seven tutorials with ten flash cards each. Learners can reveal answers, move through a deck, and mark cards learned. Progress stays in the browser. Lesson content is versioned in Git and published through Argo CD.
+The portal serves eleven tutorials with ten flash cards each. Learners can reveal answers, move through a deck, and mark cards learned. Progress stays in the browser. Lesson content is versioned in Git and published through Argo CD.
 
 | Argo CD Application | Service | Content |
 | --- | --- | --- |
@@ -12,6 +12,10 @@ The portal serves seven tutorials with ten flash cards each. Learners can reveal
 | `tutorial-argo-cd` | `argo-cd-tutorial` | Git reconciliation, sync, health, and project boundaries |
 | `tutorial-helm` | `helm-tutorial` | Charts, values, releases, and the monitoring handoff |
 | `tutorial-python3` | `python3-tutorial` | Standard-library JSON parsing and lab inspection |
+| `tutorial-codex` | `codex-tutorial` | Repository instructions, diffs, verification, and authorization |
+| `tutorial-github-actions` | `github-actions-tutorial` | Pull-request triggers, jobs, and runner permissions |
+| `tutorial-gitlab-ci` | `gitlab-ci-tutorial` | Stages, jobs, rules, and runners |
+| `tutorial-jenkins` | `jenkins-tutorial` | Jenkinsfile, agents, stages, and credential boundaries |
 
 All services are ClusterIP in the `tutorials` namespace. Each topic serves its own `tutorial.json` and can sync independently. The portal proxies each topic at a fixed same-origin route. A missing topic displays an unavailable message while the other topics remain usable.
 
@@ -20,7 +24,7 @@ All services are ClusterIP in the `tutorials` namespace. Each topic serves its o
 The T410 deployment is live and its Applications sync from the [private project repository](https://github.com/considerable/rke2-proxmox). For a rebuild, use the steps below.
 
 1. Register the private GitHub repository in Argo CD with a read-only SSH deploy key and trusted GitHub SSH host keys.
-2. Apply the [project and eight Applications](../../gitops/tutorials.yaml) against the verified T410 RKE2 context. Argo CD then reconciles each component from `main`.
+2. Apply the [project and twelve Applications](../../gitops/tutorials.yaml) against the verified T410 RKE2 context. Argo CD then reconciles each component from `main`.
 3. Open a local forward and visit `http://127.0.0.1:13080/`.
 
 ```sh
@@ -36,3 +40,10 @@ Edit the topic’s `tutorial.json`. Keep card IDs stable so the browser can reta
 sh ci/validate-gitops.sh
 curl -fsS http://127.0.0.1:13080/api/ansible
 ```
+
+## References for the Codex and CI/CD decks
+
+- [Codex project instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+- [GitHub Actions workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- [GitLab CI/CD YAML syntax](https://docs.gitlab.com/ci/yaml/)
+- [Jenkins Declarative Pipeline syntax](https://www.jenkins.io/doc/book/pipeline/syntax/)

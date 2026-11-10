@@ -40,5 +40,29 @@
     "title": "Python 3",
     "tag": "AUTOMATE",
     "summary": "Read deck data and inspect lab status using the standard library."
+  },
+  {
+    "id": "codex",
+    "title": "Codex",
+    "tag": "COLLABORATE",
+    "summary": "Make focused changes, review diffs, and verify safely."
+  },
+  {
+    "id": "github-actions",
+    "title": "GitHub Actions",
+    "tag": "VALIDATE",
+    "summary": "Design a pull-request check for the private GitHub repo."
+  },
+  {
+    "id": "gitlab-ci",
+    "title": "GitLab CI/CD",
+    "tag": "PIPELINE",
+    "summary": "Run the same manifest check on a GitLab runner."
+  },
+  {
+    "id": "jenkins",
+    "title": "Jenkins",
+    "tag": "BUILD",
+    "summary": "Read a Jenkinsfile and separate build checks from deployment."
   }
 ]

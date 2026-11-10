@@ -20,6 +20,10 @@ http {
         /api/argo-cd argo-cd-tutorial.tutorials.svc.cluster.local;
         /api/helm helm-tutorial.tutorials.svc.cluster.local;
         /api/python3 python3-tutorial.tutorials.svc.cluster.local;
+        /api/codex codex-tutorial.tutorials.svc.cluster.local;
+        /api/github-actions github-actions-tutorial.tutorials.svc.cluster.local;
+        /api/gitlab-ci gitlab-ci-tutorial.tutorials.svc.cluster.local;
+        /api/jenkins jenkins-tutorial.tutorials.svc.cluster.local;
     }
     server {
         listen 8080;
