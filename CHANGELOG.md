@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-09 — Expanded T410 Lab School
+
+Added independently deployable RKE2, Argo CD, Helm, and Python 3 lessons and ten flash cards for each topic. The portal now lists seven decks.
+
 ## 2026-11-09 — Added the T410 Lab School
 
 Added a browser tutorial portal and separate Ansible, Terraform, and Proxmox services. Each topic contains a lab-specific lesson and ten flash cards. Four Argo CD Applications tracked the portal and individual decks from the private GitHub repository using a read-only deploy key. All four were Synced and Healthy on the T410. Verified the three live deck APIs and tested answer reveal, navigation, topic switching, and browser-local progress persistence.

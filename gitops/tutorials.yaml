@@ -104,3 +104,91 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tutorial-rke2
+  namespace: argocd
+spec:
+  project: t410-tutorials
+  source:
+    repoURL: git@github.com:considerable/rke2-proxmox.git
+    targetRevision: main
+    path: apps/tutorials/rke2
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tutorials
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tutorial-argo-cd
+  namespace: argocd
+spec:
+  project: t410-tutorials
+  source:
+    repoURL: git@github.com:considerable/rke2-proxmox.git
+    targetRevision: main
+    path: apps/tutorials/argo-cd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tutorials
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tutorial-helm
+  namespace: argocd
+spec:
+  project: t410-tutorials
+  source:
+    repoURL: git@github.com:considerable/rke2-proxmox.git
+    targetRevision: main
+    path: apps/tutorials/helm
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tutorials
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tutorial-python3
+  namespace: argocd
+spec:
+  project: t410-tutorials
+  source:
+    repoURL: git@github.com:considerable/rke2-proxmox.git
+    targetRevision: main
+    path: apps/tutorials/python3
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tutorials
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

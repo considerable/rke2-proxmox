@@ -1,0 +1,78 @@
+{
+  "id": "argo-cd",
+  "title": "Argo CD and the tutorial GitOps flow",
+  "sections": [
+    {
+      "title": "01 / Trace desired state",
+      "body": "The T410 tutorial Applications read main in the private considerable/rke2-proxmox repository. Each Application points to one Kustomize path and reconciles only its component. Argo CD runs in argocd and deploys the tutorials into tutorials.",
+      "command": "kubectl -n argocd get applications\nkubectl -n argocd get appproject t410-tutorials"
+    },
+    {
+      "title": "02 / Understand sync and health",
+      "body": "Synced means the application matches Git’s desired manifests. Healthy means Argo CD’s resource health checks pass. Check both. The tutorial Apps enable automatic sync, prune, and self-heal.",
+      "command": "kubectl -n argocd get application tutorial-argo-cd\nkubectl -n tutorials rollout status deploy/argo-cd-tutorial"
+    },
+    {
+      "title": "03 / Publish a deck change",
+      "body": "Edit the deck JSON and validate its overlay. Preserve card IDs to retain browser-local progress. After a reviewed change reaches main, Argo CD renders the new ConfigMap and reconciles the Deployment. Lesson changes can roll a deck without redeploying the portal.",
+      "command": "kubectl kustomize apps/tutorials/argo-cd\nsh ci/validate-gitops.sh"
+    },
+    {
+      "title": "04 / Respect the project boundary",
+      "body": "The t410-tutorials AppProject limits the source repository, destination namespace, and resource kinds. The private repository uses a read-only deploy key. The monitoring Helm bootstrap has a separate, pending GitOps handoff.",
+      "command": "kubectl -n argocd describe application tutorial-argo-cd"
+    }
+  ],
+  "cards": [
+    {
+      "id": "git",
+      "question": "What is the tutorial desired-state source?",
+      "answer": "The main branch of private considerable/rke2-proxmox."
+    },
+    {
+      "id": "path",
+      "question": "Why does each deck have its own Application?",
+      "answer": "It has its own Kustomize path, Deployment, and Service and can sync independently."
+    },
+    {
+      "id": "sync",
+      "question": "What does Synced mean?",
+      "answer": "Argo CD sees the live manifests matching the desired manifests from Git."
+    },
+    {
+      "id": "health",
+      "question": "What does Healthy add to Synced?",
+      "answer": "It reports that resource health checks pass, such as the Deployment becoming available."
+    },
+    {
+      "id": "auto",
+      "question": "What does auto-sync do?",
+      "answer": "Argo CD can apply changes from Git without a manual sync request."
+    },
+    {
+      "id": "prune",
+      "question": "What does prune do?",
+      "answer": "It removes tracked live resources that were removed from the desired manifests."
+    },
+    {
+      "id": "heal",
+      "question": "What does self-heal do?",
+      "answer": "It reconciles live drift back toward the desired manifests."
+    },
+    {
+      "id": "project",
+      "question": "What does t410-tutorials constrain?",
+      "answer": "The Git source, target cluster and tutorials namespace, and allowed resource kinds."
+    },
+    {
+      "id": "key",
+      "question": "Why give Argo CD a read-only deploy key?",
+      "answer": "It needs to fetch the private repository. It does not need to push changes."
+    },
+    {
+      "id": "monitoring",
+      "question": "Does Argo CD currently own the monitoring Helm release?",
+      "answer": "No. The tutorials are GitOps-managed. The monitoring stack is still a direct Helm bootstrap."
+    }
+  ]
+}

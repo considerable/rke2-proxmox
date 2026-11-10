@@ -1,5 +1,44 @@
 [
-  {"id":"ansible","title":"Ansible","tag":"CONFIGURE","summary":"Bring Ubuntu guests into RKE2 and operate the T410 safely."},
-  {"id":"terraform","title":"Terraform","tag":"DECLARE","summary":"Manage off-host AWS secret records and understand the Proxmox provider boundary."},
-  {"id":"proxmox","title":"Proxmox","tag":"VIRTUALIZE","summary":"Trace the SSD, network bridge, and NUMA placement on the Westmere-EP host."}
+  {
+    "id": "ansible",
+    "title": "Ansible",
+    "tag": "CONFIGURE",
+    "summary": "Bring Ubuntu guests into RKE2 and operate the T410 safely."
+  },
+  {
+    "id": "terraform",
+    "title": "Terraform",
+    "tag": "DECLARE",
+    "summary": "Manage off-host AWS secret records and understand the Proxmox provider boundary."
+  },
+  {
+    "id": "proxmox",
+    "title": "Proxmox",
+    "tag": "VIRTUALIZE",
+    "summary": "Trace the SSD, network bridge, and NUMA placement on the Westmere-EP host."
+  },
+  {
+    "id": "rke2",
+    "title": "RKE2",
+    "tag": "ORCHESTRATE",
+    "summary": "Follow the controller, agents, networking, and cold-start readiness."
+  },
+  {
+    "id": "argo-cd",
+    "title": "Argo CD",
+    "tag": "RECONCILE",
+    "summary": "Learn how the private Git repo drives independent deployments."
+  },
+  {
+    "id": "helm",
+    "title": "Helm",
+    "tag": "PACKAGE",
+    "summary": "Render charts, inspect releases, and plan ownership changes."
+  },
+  {
+    "id": "python3",
+    "title": "Python 3",
+    "tag": "AUTOMATE",
+    "summary": "Read deck data and inspect lab status using the standard library."
+  }
 ]
