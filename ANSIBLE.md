@@ -59,3 +59,30 @@ The legacy k3s cluster was removed from the T410. The files below are historical
 The checked-in [inventory](inventory.ini) points at the physical `t410`. The [site playbook](site-t410.yml), [variables](group_vars/t410_hosts.yml), and templates configure k3s and Argo CD. [The sudo playbook](passwordless-sudo.yml) manages privilege escalation for that legacy host. Keep that inventory separate from any RKE2 guest inventory. Use [the RKE2 playbook](ansible/site.yml) for the Proxmox guests and keep the site-specific inventory outside version control.
 
 The [original README](LEGACY-K3S.md) preserves the previous k3s runbook and design discussion verbatim, including historical status, access instructions, and Multipass and cloud plans.
+
+## Whole-lab Wi-Fi backup
+
+The Panda AC600 uses the MT7610U driver on `wlx9cefd5f8f4e7`. Systemd services installed by Ansible manage the wireless station and DHCP. Ethernet is preferred. Wi-Fi associates with the home router and currently has DHCP address `192.168.12.135`. Ansible reads `rke2-proxmox/t410/wifi` from AWS Secrets Manager. Terraform owns the secret record and the AWS CLI owns its value.
+
+From the project root, using verified SSH host keys and your AWS CLI identity:
+
+```sh
+ansible-playbook -i ansible/network.ini.example -i ansible/inventory.ini.example ansible/wifi.yml
+```
+
+The workflow prepares Debian wireless tools, configures the host, and routes the guests through `192.168.12.168` one at a time. Each guest network change has a timed rollback which is cancelled after its gateway and IPv4 HTTPS checks pass. The first host setup can additionally arm a four-minute rollback with `-e arm_wifi_rollback=true`. The host cancels that rollback after Wi-Fi association, DHCP, and an explicit Wi-Fi HTTPS check succeed.
+
+The host selector checks the wired carrier and public reachability about every ten seconds. Three failed checks select a healthy Wi-Fi path, and three successful wired checks restore Ethernet. Source routing separates the two interfaces on the same subnet. NAT is restricted to the three documented guest IPv4 addresses. Their router/DNS host route also goes through Proxmox during fallback.
+
+```sh
+# On Proxmox
+cat /run/t410-wifi/mode.json
+cat /run/t410-wifi/lease.json
+systemctl status t410-wifi-routing.timer
+```
+
+The live test disabled `eno1` with automatic restoration armed, verified IPv4 HTTPS and DNS from Proxmox and all three guests through Wi-Fi, and then restored Ethernet. The manual test playbook is [test-wifi-failover.yml](ansible/test-wifi-failover.yml). Run it only with a private test inventory that targets Proxmox’s current Wi-Fi address and reaches the guests through an SSH proxy on that host.
+
+This backs up the Ethernet path through the same home router and ISP. The implemented fallback routes IPv4. Direct LAN access to the guests and the wired Proxmox address can be interrupted while Ethernet is down. Use the current Wi-Fi address for Proxmox management during an outage. Existing network sessions may need to reconnect after the egress path changes.
+
+The security mirror advertised WPA packages that returned HTTP 404. Bootstrap used the available signed Bullseye `wpasupplicant` package `2:2.9.0-21+deb11u2`. The preparation playbook accepts `wifi_wpa_package` for an explicit package choice. It normally requests the installed distribution package by name, allowing future security updates through normal package management.

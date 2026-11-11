@@ -1,13 +1,16 @@
 # T410 secret records
 
-Terraform created the four Secrets Manager records in `us-west-2`. The AWS CLI uploaded each value and verified its `AWSCURRENT` version by readback. This root has no secret-version resources, so the plan and state hold record metadata and ARNs.
+Terraform created the five Secrets Manager records in `us-west-2`. The AWS CLI uploaded each value and verified its `AWSCURRENT` version by readback. This root has no secret-version resources, so the plan and state hold record metadata and ARNs.
 
 | Secret name suffix | SecretString format |
 | --- | --- |
+| `wifi` | JSON with `ssid` and `password` |
 | `idrac` | JSON with `username` and `password` |
 | `grafana` | JSON with `admin-user` and `admin-password` |
 | `argocd` | JSON with `username` and `password` |
 | `pve-exporter` | Exporter `pve.yml` as text |
+
+The Wi-Fi playbook retrieves the Wi-Fi record on the control machine and writes a root-readable derived WPA key on Proxmox.
 
 Each full name starts with `rke2-proxmox/t410/`. From the project root, initialize Terraform with an absolute path to the existing private state file on the Mac. Reuse that state path for subsequent runs. Preserve it off-host, since the AWS records outlive a lab reinstall.
 

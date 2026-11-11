@@ -1,0 +1,46 @@
+---
+- name: Prepare the detected T410 wireless adapter
+  hosts: proxmox_network
+  gather_facts: false
+  tasks:
+    - name: Verify the expected wireless adapter is present
+      ansible.builtin.command:
+        argv: [readlink, "/sys/class/net/{{ wifi_interface }}/device/driver"]
+      register: wifi_driver
+      changed_when: false
+      failed_when: wifi_driver.rc != 0 or not wifi_driver.stdout.endswith('/mt76x0u')
+
+    - name: Correct the Debian security repository package base URL
+      ansible.builtin.replace:
+        path: /etc/apt/sources.list
+        regexp: 'http://security\.debian\.org(?=\s+bullseye-security)'
+        replace: https://security.debian.org/debian-security
+        backup: true
+
+    - name: Refresh Debian package metadata
+      ansible.builtin.command:
+        argv:
+          - apt-get
+          - -o
+          - Dir::Etc::sourceparts=-
+          - update
+      changed_when: false
+
+    - name: Install distribution wireless inspection utilities
+      ansible.builtin.apt:
+        name: iw
+        state: present
+        install_recommends: false
+        update_cache: false
+
+    - name: Install the distribution WPA client
+      ansible.builtin.apt:
+        name: "{{ wifi_wpa_package | default('wpasupplicant') }}"
+        state: present
+        install_recommends: false
+        update_cache: false
+
+    - name: Read wireless interface capabilities
+      ansible.builtin.command:
+        argv: [iw, dev, "{{ wifi_interface }}", info]
+      changed_when: false

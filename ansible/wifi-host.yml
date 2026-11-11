@@ -1,0 +1,268 @@
+---
+- name: Configure the T410 station and routed backup uplink
+  hosts: proxmox_network
+  gather_facts: false
+  vars:
+    wifi_config:
+      wifi_interface: "{{ wifi_interface }}"
+      wired_interface: eno1
+      bridge: vmbr0
+      wired_address: 192.168.12.168
+      wired_gateway: 192.168.12.1
+      lan_subnet: 192.168.12.0/24
+      guest_addresses: [192.168.12.221, 192.168.12.222, 192.168.12.223]
+      probe_addresses: [1.1.1.1, 9.9.9.9]
+  tasks:
+    - name: Verify the Proxmox host identity
+      ansible.builtin.command: hostname
+      register: pve_name
+      changed_when: false
+      failed_when: pve_name.stdout | trim != 'pve'
+
+    - name: Check forwarding policy before adding routed guests
+      ansible.builtin.command: iptables -S FORWARD
+      register: forward_rules
+      changed_when: false
+      failed_when: "'-P FORWARD ACCEPT' not in forward_rules.stdout or ' -j DROP' in forward_rules.stdout or ' -j REJECT' in forward_rules.stdout"
+
+    - name: Install the timed rollback
+      ansible.builtin.copy:
+        src: files/rollback-host.sh
+        dest: /root/t410-wifi-rollback.sh
+        mode: '0700'
+
+    - name: Arm the initial configuration rollback
+      ansible.builtin.command:
+        argv: [systemd-run, --collect, --on-active=240s, --unit=t410-wifi-rollback, /root/t410-wifi-rollback.sh]
+      when: arm_wifi_rollback | default(false) | bool
+
+    - name: Read the Wi-Fi credential from AWS
+      ansible.builtin.command:
+        argv: [aws, secretsmanager, get-secret-value, --region, us-west-2, --secret-id, rke2-proxmox/t410/wifi, --query, SecretString, --output, text, --no-cli-pager]
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      no_log: true
+      register: wifi_secret
+
+    - name: Derive the WPA key without retaining the passphrase in the config
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import hashlib, json, sys
+            d = json.load(sys.stdin)
+            ssid = d["ssid"].encode()
+            password = d["password"].encode()
+            assert 1 <= len(ssid) <= 32 and 8 <= len(password) <= 63
+            print(json.dumps({"ssid": ssid.hex(), "psk": hashlib.pbkdf2_hmac("sha1", password, ssid, 4096, 32).hex()}))
+        stdin: "{{ wifi_secret.stdout | from_json | to_json }}"
+      changed_when: false
+      no_log: true
+      register: wifi_key
+
+    - name: Prepare private configuration directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: '0700'
+      loop:
+        - /etc/t410-wifi
+        - /var/lib/t410-wifi
+
+    - name: Install the routing and lease helper
+      ansible.builtin.copy:
+        src: files/t410-wifi-router.py
+        dest: /usr/local/sbin/t410-wifi-router
+        mode: '0755'
+
+    - name: Install the DHCP lease wrapper
+      ansible.builtin.copy:
+        dest: /usr/local/sbin/t410-wifi-lease
+        mode: '0755'
+        content: |
+          #!/bin/sh
+          exec /usr/local/sbin/t410-wifi-router lease
+
+    - name: Configure the verified lab topology
+      ansible.builtin.copy:
+        dest: /etc/t410-wifi/router.json
+        mode: '0600'
+        content: "{{ wifi_config | to_nice_json }}
+"
+
+    - name: Write the WPA station configuration
+      ansible.builtin.copy:
+        dest: /etc/t410-wifi/wpa.conf
+        mode: '0600'
+        content: |
+          ctrl_interface=/run/wpa_supplicant
+          update_config=0
+          network={
+              ssid={{ (wifi_key.stdout | from_json).ssid }}
+              psk={{ (wifi_key.stdout | from_json).psk }}
+              key_mgmt=WPA-PSK
+          }
+      no_log: true
+      notify: Restart the wireless supplicant
+
+    - name: Enable routing with scoped ARP and redirect settings
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/90-t410-wifi-routing.conf
+        mode: '0644'
+        content: |
+          net.ipv4.ip_forward=1
+          net.ipv4.conf.all.rp_filter=2
+          net.ipv4.conf.default.rp_filter=2
+          net.ipv4.conf.all.arp_ignore=1
+          net.ipv4.conf.all.arp_announce=2
+          net.ipv4.conf.all.send_redirects=0
+          net.ipv4.conf.default.send_redirects=0
+          net.ipv4.conf.vmbr0.send_redirects=0
+
+    - name: Apply the routing settings
+      ansible.builtin.command: sysctl -p /etc/sysctl.d/90-t410-wifi-routing.conf
+      changed_when: false
+
+    - name: Define the station service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/t410-wifi-station.service
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=T410 backup Wi-Fi association
+          BindsTo=sys-subsystem-net-devices-{{ wifi_interface }}.device
+          After=sys-subsystem-net-devices-{{ wifi_interface }}.device
+          [Service]
+          ExecStart=/sbin/wpa_supplicant -i {{ wifi_interface }} -c /etc/t410-wifi/wpa.conf
+          Restart=on-failure
+          RestartSec=5
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Define the DHCP service with private lease hooks
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/t410-wifi-dhcp.service
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=T410 backup Wi-Fi DHCP
+          BindsTo=sys-subsystem-net-devices-{{ wifi_interface }}.device
+          Requires=t410-wifi-station.service
+          After=t410-wifi-station.service
+          [Service]
+          ExecStart=/sbin/dhclient -4 -d -v -pf /run/t410-wifi-dhclient.pid -lf /var/lib/t410-wifi/dhclient.leases -sf /usr/local/sbin/t410-wifi-lease {{ wifi_interface }}
+          Restart=on-failure
+          RestartSec=5
+          [Install]
+          WantedBy=multi-user.target
+
+      notify: Restart Wi-Fi DHCP
+
+    - name: Start association and DHCP after a USB reattach
+      ansible.builtin.copy:
+        dest: /etc/udev/rules.d/80-t410-wifi.rules
+        mode: '0644'
+        content: |
+          ACTION=="add", SUBSYSTEM=="net", KERNEL=="{{ wifi_interface }}", TAG+="systemd", ENV{SYSTEMD_WANTS}+="t410-wifi-dhcp.service"
+
+      register: wifi_udev_rule
+
+    - name: Reload USB reattach rules
+      ansible.builtin.command: udevadm control --reload-rules
+      changed_when: false
+
+    - name: Define the failover check service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/t410-wifi-routing.service
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Select the T410 internet uplink
+          After=network.target
+          [Service]
+          Type=oneshot
+          ExecStart=/usr/local/sbin/t410-wifi-router reconcile
+          TimeoutStartSec=60
+
+    - name: Define the failover check timer
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/t410-wifi-routing.timer
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Check the T410 internet uplink every ten seconds
+          [Timer]
+          OnBootSec=30
+          OnUnitInactiveSec=10
+          AccuracySec=1s
+          Unit=t410-wifi-routing.service
+          [Install]
+          WantedBy=timers.target
+
+      notify: Restart Wi-Fi timer
+
+    - name: Apply station configuration changes
+      ansible.builtin.meta: flush_handlers
+
+    - name: Enable station and DHCP
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+        daemon_reload: true
+      loop:
+        - t410-wifi-station.service
+        - t410-wifi-dhcp.service
+
+    - name: Wait for a DHCP lease
+      ansible.builtin.wait_for:
+        path: /run/t410-wifi/lease.json
+        timeout: 90
+
+    - name: Enable the failover timer
+      ansible.builtin.systemd_service:
+        name: t410-wifi-routing.timer
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    - name: Reconcile routing now
+      ansible.builtin.command: /usr/local/sbin/t410-wifi-router reconcile
+      changed_when: false
+
+    - name: Verify internet access explicitly through Wi-Fi
+      ansible.builtin.command:
+        argv: [curl, -4, --interface, "{{ wifi_interface }}", -fsS, --connect-timeout, '5', --max-time, '12', -o, /dev/null, -w, '%{http_code}', https://example.com]
+      register: wifi_https
+      changed_when: false
+      failed_when: wifi_https.stdout != '200'
+
+    - name: Cancel the initial rollback after successful association and routing
+      ansible.builtin.systemd_service:
+        name: t410-wifi-rollback.timer
+        state: stopped
+      when: arm_wifi_rollback | default(false) | bool
+
+    - name: Read the assigned Wi-Fi address
+      ansible.builtin.command: cat /run/t410-wifi/lease.json
+      changed_when: false
+  handlers:
+    - name: Restart the wireless supplicant
+      ansible.builtin.systemd_service:
+        name: t410-wifi-station.service
+        daemon_reload: true
+        state: restarted
+
+    - name: Restart Wi-Fi DHCP
+      ansible.builtin.systemd_service:
+        name: t410-wifi-dhcp.service
+        daemon_reload: true
+        state: restarted
+
+    - name: Restart Wi-Fi timer
+      ansible.builtin.systemd_service:
+        name: t410-wifi-routing.timer
+        daemon_reload: true
+        state: restarted

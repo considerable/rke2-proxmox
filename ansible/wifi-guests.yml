@@ -1,0 +1,163 @@
+---
+- name: Route each RKE2 guest through the T410 uplink selector
+  hosts: rke2
+  gather_facts: false
+  become: true
+  serial: 1
+  tasks:
+    - name: Verify this is one of the documented guests
+      ansible.builtin.assert:
+        that: ansible_host in ['192.168.12.221', '192.168.12.222', '192.168.12.223']
+
+    - name: Ensure the guest DHCP config exists
+      ansible.builtin.stat:
+        path: /etc/netplan/50-cloud-init.yaml
+      register: cloud_net
+
+    - name: Require the cloud-init netplan baseline
+      ansible.builtin.assert:
+        that: cloud_net.stat.exists
+
+    - name: Read the existing gateway override
+      ansible.builtin.stat:
+        path: /etc/netplan/90-t410-gateway.yaml
+      register: gateway_override
+
+    - name: Prepare a private rollback directory
+      ansible.builtin.file:
+        path: /var/lib/t410-wifi
+        state: directory
+        mode: '0700'
+
+    - name: Back up a previous override
+      ansible.builtin.copy:
+        src: /etc/netplan/90-t410-gateway.yaml
+        dest: /var/lib/t410-wifi/gateway-previous
+        remote_src: true
+        mode: '0600'
+      when: gateway_override.stat.exists
+
+    - name: Record the absent original override
+      ansible.builtin.copy:
+        dest: /var/lib/t410-wifi/gateway-previous
+        content: ''
+        mode: '0600'
+      when: not gateway_override.stat.exists
+
+    - name: Write the guest rollback command
+      ansible.builtin.copy:
+        dest: /var/lib/t410-wifi/rollback.sh
+        mode: '0700'
+        content: |
+          #!/bin/sh
+          set -eu
+          if test -s /var/lib/t410-wifi/gateway-previous; then
+            cp /var/lib/t410-wifi/gateway-previous /etc/netplan/90-t410-gateway.yaml
+          else
+            rm -f /etc/netplan/90-t410-gateway.yaml
+          fi
+          netplan apply
+
+    - name: Write and validate the gateway override
+      block:
+        - name: Configure the Proxmox gateway without changing the guest address
+          ansible.builtin.copy:
+            dest: /etc/netplan/90-t410-gateway.yaml
+            mode: '0600'
+            content: |
+              network:
+                version: 2
+                ethernets:
+                  eth0:
+                    dhcp4: true
+                    dhcp4-overrides:
+                      use-routes: false
+                    routes:
+                      - to: 192.168.12.0/24
+                        scope: link
+                      - to: 0.0.0.0/0
+                        via: 192.168.12.168
+                        on-link: true
+                        metric: 100
+                      - to: 192.168.12.1/32
+                        via: 192.168.12.168
+                        on-link: true
+          register: guest_route
+
+        - name: Generate and validate the merged network config
+          ansible.builtin.command: netplan generate
+          changed_when: false
+      rescue:
+        - name: Restore the previous guest network configuration
+          ansible.builtin.command: /var/lib/t410-wifi/rollback.sh
+        - name: Report validation failure
+          ansible.builtin.fail:
+            msg: Netplan validation failed and the previous guest configuration was restored.
+
+    - name: Disable ICMP redirects for the routed guest gateway
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/90-t410-gateway.conf
+        mode: '0644'
+        content: |
+          net.ipv4.conf.all.accept_redirects=0
+          net.ipv4.conf.default.accept_redirects=0
+          net.ipv4.conf.eth0.accept_redirects=0
+
+    - name: Apply guest redirect settings
+      ansible.builtin.command: sysctl -p /etc/sysctl.d/90-t410-gateway.conf
+      changed_when: false
+
+    - name: Select a unique rollback task name
+      ansible.builtin.command: date +%s
+      register: rollback_epoch
+      changed_when: false
+      when: guest_route.changed
+
+    - name: Arm automatic guest rollback before applying the route
+      ansible.builtin.command:
+        argv:
+          - systemd-run
+          - --on-active=120s
+          - "--unit=t410-gateway-rollback-{{ rollback_epoch.stdout }}"
+          - /var/lib/t410-wifi/rollback.sh
+      when: guest_route.changed
+
+    - name: Apply the guest network configuration
+      ansible.builtin.command: netplan apply
+      async: 45
+      poll: 0
+      register: netplan_job
+      when: guest_route.changed
+
+    - name: Wait for guest SSH to return
+      ansible.builtin.wait_for_connection:
+        delay: 3
+        timeout: 45
+
+    - name: Wait for netplan apply to complete
+      ansible.builtin.async_status:
+        jid: "{{ netplan_job.ansible_job_id }}"
+      register: netplan_result
+      until: netplan_result.finished
+      retries: 20
+      delay: 2
+      when: guest_route.changed
+
+    - name: Verify the routed default gateway
+      ansible.builtin.command: ip -4 route get 1.1.1.1
+      register: guest_path
+      changed_when: false
+      failed_when: "'via 192.168.12.168' not in guest_path.stdout"
+
+    - name: Verify external IPv4 HTTPS and DNS
+      ansible.builtin.command:
+        argv: [curl, -4, -fsS, --connect-timeout, '5', --max-time, '12', -o, /dev/null, -w, '%{http_code}', https://example.com]
+      register: guest_https
+      changed_when: false
+      failed_when: guest_https.stdout != '200'
+
+    - name: Cancel the rollback after successful verification
+      ansible.builtin.systemd_service:
+        name: "t410-gateway-rollback-{{ rollback_epoch.stdout }}.timer"
+        state: stopped
+      when: guest_route.changed

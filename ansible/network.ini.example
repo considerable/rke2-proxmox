@@ -1,0 +1,2 @@
+[proxmox_network]
+pve ansible_host=192.168.12.168 ansible_user=root wifi_interface=wlx9cefd5f8f4e7

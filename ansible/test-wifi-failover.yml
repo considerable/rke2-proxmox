@@ -1,0 +1,73 @@
+---
+- name: Verify routed Wi-Fi with physical Ethernet disabled
+  hosts: proxmox_network
+  gather_facts: false
+  tasks:
+    - name: Verify the target is the T410 Proxmox node
+      ansible.builtin.command: hostname
+      register: test_host
+      changed_when: false
+      failed_when: test_host.stdout | trim != 'pve'
+
+    - name: Arm automatic Ethernet restoration
+      ansible.builtin.command:
+        argv: [systemd-run, --collect, --on-active=180s, --unit=t410-ethernet-restore, /sbin/ip, link, set, eno1, up]
+
+    - name: Exercise automatic failover and always restore Ethernet
+      block:
+        - name: Disable the wired uplink through the Wi-Fi management session
+          ansible.builtin.command: ip link set eno1 down
+
+        - name: Wait for the automatic selector to choose Wi-Fi
+          ansible.builtin.command: cat /run/t410-wifi/mode.json
+          register: selected_path
+          until: (selected_path.stdout | from_json).active == 'wifi'
+          retries: 16
+          delay: 5
+          changed_when: false
+
+        - name: Verify Proxmox IPv4 HTTPS through the backup
+          ansible.builtin.command:
+            argv: [curl, -4, -fsS, --connect-timeout, '5', --max-time, '12', -o, /dev/null, -w, '%{http_code}', https://example.com]
+          register: host_https
+          changed_when: false
+          failed_when: host_https.stdout != '200'
+
+        - name: Verify every guest IPv4 HTTPS and DNS through the backup
+          ansible.builtin.command:
+            argv: [curl, -4, -fsS, --connect-timeout, '5', --max-time, '12', -o, /dev/null, -w, '%{http_code}', https://example.com]
+          delegate_to: "{{ item }}"
+          loop: "{{ groups['rke2'] }}"
+          register: vm_https
+          changed_when: false
+          failed_when: vm_https.stdout != '200'
+
+        - name: Verify Ethernet stayed down during all checks
+          ansible.builtin.command: cat /sys/class/net/eno1/flags
+          register: ethernet_flags
+          changed_when: false
+          failed_when: (ethernet_flags.stdout | int(base=16)) % 2 != 0
+
+        - name: Read guest NAT counters for the Wi-Fi interface
+          ansible.builtin.command: iptables -t nat -nvL POSTROUTING
+          changed_when: false
+      always:
+        - name: Restore the physical Ethernet uplink
+          ansible.builtin.command: ip link set eno1 up
+
+        - name: Wait for the wired link carrier
+          ansible.builtin.command: cat /sys/class/net/eno1/carrier
+          register: restored_carrier
+          until: restored_carrier.stdout | trim == '1'
+          retries: 12
+          delay: 2
+          changed_when: false
+
+        - name: Restore the wired preference
+          ansible.builtin.command: /usr/local/sbin/t410-wifi-router end-test
+          changed_when: false
+
+        - name: Cancel the automatic restoration timer
+          ansible.builtin.systemd_service:
+            name: t410-ethernet-restore.timer
+            state: stopped

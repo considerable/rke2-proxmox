@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-11-11 — Verified whole-lab routed Wi-Fi fallback
+
+Terraform added the Wi-Fi secret record and the AWS CLI stored the supplied credential. Ansible configured the MT7610U station, DHCP source routing, guest-specific NAT, and the automatic wired/Wi-Fi selector. Wi-Fi associated and received `192.168.12.135`. The three guests now use Proxmox as their IPv4 internet gateway.
+
+With automatic Ethernet restoration armed, Ansible disabled `eno1`, waited for Wi-Fi selection, and verified IPv4 HTTPS and DNS from Proxmox and each guest. Guest NAT counters increased. It then restored the wired link and preference. The first test found an administrative-down carrier read error; the helper was corrected and the repeated link-loss test passed.
+
+The earlier security repository URL was corrected, but the advertised security payloads still returned 404. Bootstrap used the available signed Bullseye WPA client. This fallback protects IPv4 outbound access through the same router and ISP. Active sessions and direct LAN management may need to reconnect through the appropriate address.
+
+## 2026-11-11 — Inspected Panda AC600 Wi-Fi adapter
+
+SSH and Ansible checks detected USB ID `0e8d:7610`, a MediaTek MT7610U on `wlx9cefd5f8f4e7`, with the `mt76x0u` driver loaded. Installed Debian `iw` and its netlink library through Ansible and verified managed station mode. The kernel log also recorded USB protocol errors during initial attachment before successful enumeration.
+
+The Debian security repository base URL was corrected to include `/debian-security`. Metadata refresh succeeded, but the advertised WPA client and regulatory database package files returned HTTP 404. WPA installation, Wi-Fi authentication, and routing failover remain incomplete. SSID, credential source, and host-versus-VM failover scope are pending operator input.
+
 ## 2026-11-09 — Added the Observability deck
 
 Added an independently deployable T410 observability lesson and ten flash cards. It covers the exporter-to-dashboard path, PromQL, scrape and resource health, and the current monitoring limits.

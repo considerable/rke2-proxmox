@@ -17,6 +17,7 @@ provider "aws" {
 
 locals {
   secret_descriptions = {
+    "wifi"         = "T410 backup Wi-Fi network credential"
     "idrac"        = "T410 iDRAC shutdown credential"
     "grafana"      = "T410 Grafana administrator bootstrap credential"
     "argocd"       = "T410 Argo CD administrator bootstrap credential"

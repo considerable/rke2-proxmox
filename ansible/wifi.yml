@@ -1,0 +1,4 @@
+---
+- import_playbook: prepare-wifi.yml
+- import_playbook: wifi-host.yml
+- import_playbook: wifi-guests.yml
