@@ -20,3 +20,7 @@ Preview is the default. `--apply` enables deletion and must be chosen explicitly
 Add `--protect-image` for manifests referenced elsewhere. Only the specified cluster is inspected. Pause deployments and registry publishing/tag updates during cleanup: GitHub deletion and Kubernetes rollout cannot be made atomic. Untagged preservation deliberately retains multi-platform child manifests and attestations, so this tool does not promise to reclaim all unused registry storage. Package administration and read/delete package permissions are required for apply; GitHub scope grants alone do not confer package ownership.
 
 This implements a conservative retention workflow inspired by the prior S3 exercise; the actual S3 cleaner source was not available in the linked chat.
+
+## Prepare a digest promotion
+
+After a successful build, run `python3 ci/promote-topic-image.py TOPIC dist/TOPIC-image.json --owner considerable`. This prepares a topic-only Kustomize patch selecting the digest, removing the ConfigMap content mount and referencing `tutorial-ghcr-pull`. Provision that namespace registry Secret with a read-only package credential before promotion. Render `kubectl kustomize apps/tutorials/TOPIC`, review and commit the patch, then push through the normal repository workflow. The helper does not push, provision credentials or claim the image was built; supply metadata from a verified build. The ConfigMap remains generated but is no longer mounted after promotion.
