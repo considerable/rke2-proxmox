@@ -31,3 +31,55 @@ securityContext:
     drop: [ALL]
   seccompProfile:
     type: RuntimeDefault
+
+podSecurityContext:
+  fsGroup: 101
+extraContainers:
+  - name: lan-tls
+    image: nginxinc/nginx-unprivileged:1.28.0-alpine
+    command: [nginx, -c, /etc/headlamp-proxy/nginx.conf, -g, "daemon off;"]
+    ports:
+      - name: lan-https
+        containerPort: 8443
+    readinessProbe:
+      httpGet:
+        path: /
+        port: lan-https
+        scheme: HTTPS
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
+      limits:
+        cpu: 200m
+        memory: 64Mi
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 101
+      runAsGroup: 101
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: [ALL]
+      seccompProfile:
+        type: RuntimeDefault
+    volumeMounts:
+      - name: lan-tls
+        mountPath: /etc/headlamp-tls
+        readOnly: true
+      - name: lan-proxy
+        mountPath: /etc/headlamp-proxy
+        readOnly: true
+      - name: lan-proxy-tmp
+        mountPath: /tmp
+volumes:
+  - name: lan-tls
+    secret:
+      secretName: headlamp-lan-tls
+      defaultMode: 0440
+  - name: lan-proxy
+    configMap:
+      name: headlamp-lan-proxy
+  - name: lan-proxy-tmp
+    emptyDir:
+      sizeLimit: 16Mi

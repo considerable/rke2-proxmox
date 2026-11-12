@@ -5,6 +5,7 @@
   gather_facts: false
   vars:
     lab_kubeconfig: "{{ lookup('env', 'KUBECONFIG') }}"
+    expected_lab_api: https://192.168.12.221:6443
   tasks:
     - name: Require the private lab kubeconfig
       ansible.builtin.assert:
@@ -16,7 +17,7 @@
       register: target_api
       check_mode: false
       changed_when: false
-      failed_when: target_api.stdout != 'https://192.168.12.221:6443'
+      failed_when: target_api.stdout != expected_lab_api
 
     - name: Request an eight-hour viewer token
       when: not ansible_check_mode

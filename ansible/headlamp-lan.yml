@@ -1,0 +1,63 @@
+---
+- name: Expose Headlamp HTTPS on the Proxmox LAN addresses
+  hosts: proxmox_network
+  gather_facts: false
+  tasks:
+    - name: Verify the target Proxmox node
+      ansible.builtin.command: hostname
+      changed_when: false
+      register: pve_name
+      failed_when: pve_name.stdout | trim != 'pve'
+
+    - name: Define the LAN listening socket
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/t410-headlamp.socket
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Headlamp HTTPS on the Proxmox LAN
+          [Socket]
+          ListenStream=0.0.0.0:9443
+          NoDelay=true
+          [Install]
+          WantedBy=sockets.target
+      notify: Restart the Headlamp socket
+
+    - name: Define the native TCP proxy
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/t410-headlamp.service
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Headlamp TCP forwarding to the RKE2 service
+          Requires=t410-headlamp.socket
+          After=network.target
+          [Service]
+          ExecStart=/lib/systemd/systemd-socket-proxyd 192.168.12.221:31466
+          DynamicUser=yes
+          NoNewPrivileges=yes
+          PrivateTmp=yes
+          ProtectSystem=strict
+          ProtectHome=yes
+      notify: Restart the Headlamp proxy
+
+    - name: Apply proxy changes
+      ansible.builtin.meta: flush_handlers
+
+    - name: Enable the direct LAN socket
+      ansible.builtin.systemd_service:
+        name: t410-headlamp.socket
+        daemon_reload: true
+        enabled: true
+        state: started
+  handlers:
+    - name: Restart the Headlamp socket
+      ansible.builtin.systemd_service:
+        name: t410-headlamp.socket
+        daemon_reload: true
+        state: restarted
+    - name: Restart the Headlamp proxy
+      ansible.builtin.systemd_service:
+        name: t410-headlamp.service
+        daemon_reload: true
+        state: restarted

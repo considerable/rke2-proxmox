@@ -54,7 +54,7 @@ Use your private inventory path if the example addresses or accounts differ. Run
 
 ## Bootstrap Headlamp
 
-[headlamp.yml](ansible/headlamp.yml) targets the local control machine, verifies the T410 kubeconfig, registers the private repository when supplied a read-only deploy key, and bootstraps the Headlamp Argo CD Application. [headlamp-login.yml](ansible/headlamp-login.yml) requests a temporary viewer token and copies it to the Mac clipboard. See [the dashboard runbook](apps/headlamp/README.md) for the commands.
+[headlamp.yml](ansible/headlamp.yml) targets the local control machine, verifies the T410 kubeconfig, registers the private repository when supplied a read-only deploy key, and bootstraps the Headlamp Argo CD Application. [headlamp-lan.yml](ansible/headlamp-lan.yml) adds HTTPS forwarding on Proxmox TCP 9443. [headlamp-login.yml](ansible/headlamp-login.yml) requests a temporary viewer token and copies it to the Mac clipboard. See [the dashboard runbook](apps/headlamp/README.md) for the commands.
 
 ## Existing automation
 

@@ -3,3 +3,10 @@ kind: Kustomization
 namespace: headlamp
 resources:
   - viewer.yaml
+  - lan-service.yaml
+configMapGenerator:
+  - name: headlamp-lan-proxy
+    files:
+      - nginx.conf
+generatorOptions:
+  disableNameSuffixHash: true

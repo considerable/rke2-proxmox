@@ -5,6 +5,8 @@
   gather_facts: false
   vars:
     lab_kubeconfig: "{{ lookup('env', 'KUBECONFIG') }}"
+    expected_lab_api: https://192.168.12.221:6443
+    headlamp_tls_dir: "{{ lab_kubeconfig | dirname }}/headlamp-tls"
   tasks:
     - name: Require an explicit private lab kubeconfig
       ansible.builtin.assert:
@@ -17,7 +19,7 @@
       changed_when: false
       register: target_api
       check_mode: false
-      failed_when: target_api.stdout != 'https://192.168.12.221:6443'
+      failed_when: target_api.stdout != expected_lab_api
 
     - name: Register a project-scoped private repository credential when supplied
       when: headlamp_repo_key_file is defined and not ansible_check_mode
@@ -58,6 +60,71 @@
             argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", -n, argocd, label, secret, t410-headlamp-repository, argocd.argoproj.io/secret-type=repository, --overwrite]
           register: repository_label
           changed_when: "'not labeled' not in repository_label.stdout"
+
+    - name: Prepare the dedicated LAN certificate
+      when: not ansible_check_mode
+      block:
+        - name: Create a private certificate directory
+          ansible.builtin.file:
+            path: "{{ headlamp_tls_dir }}"
+            state: directory
+            mode: '0700'
+
+        - name: Define the LAN certificate names
+          ansible.builtin.copy:
+            dest: "{{ headlamp_tls_dir }}/openssl.cnf"
+            mode: '0600'
+            content: |
+              [req]
+              distinguished_name=dn
+              prompt=no
+              x509_extensions=v3
+              [dn]
+              CN=headlamp.t410.lan
+              [v3]
+              subjectAltName=IP:192.168.12.135,IP:192.168.12.168,DNS:headlamp.t410.lan
+              basicConstraints=critical,CA:FALSE
+              keyUsage=critical,digitalSignature,keyEncipherment
+              extendedKeyUsage=serverAuth
+
+        - name: Generate a dedicated self-signed HTTPS certificate
+          ansible.builtin.command:
+            argv: [openssl, req, -x509, -newkey, 'rsa:2048', -nodes, -days, '365', -config, "{{ headlamp_tls_dir }}/openssl.cnf", -keyout, "{{ headlamp_tls_dir }}/tls.key", -out, "{{ headlamp_tls_dir }}/tls.crt"]
+            creates: "{{ headlamp_tls_dir }}/tls.crt"
+          no_log: true
+
+        - name: Restrict the private key
+          ansible.builtin.file:
+            path: "{{ headlamp_tls_dir }}/tls.key"
+            mode: '0600'
+
+        - name: Build the Headlamp namespace
+          ansible.builtin.command:
+            argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", create, namespace, headlamp, --dry-run=client, -o, json]
+          changed_when: false
+          register: headlamp_namespace
+
+        - name: Apply the Headlamp namespace
+          ansible.builtin.command:
+            argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", apply, -f, '-']
+            stdin: "{{ headlamp_namespace.stdout | from_json | to_json }}"
+          register: namespace_apply
+          changed_when: "'created' in namespace_apply.stdout or 'configured' in namespace_apply.stdout"
+
+        - name: Build the dedicated TLS Secret
+          ansible.builtin.command:
+            argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", -n, headlamp, create, secret, tls, headlamp-lan-tls, "--cert={{ headlamp_tls_dir }}/tls.crt", "--key={{ headlamp_tls_dir }}/tls.key", --dry-run=client, -o, json]
+          register: tls_secret
+          changed_when: false
+          no_log: true
+
+        - name: Apply the TLS Secret without logging key data
+          ansible.builtin.command:
+            argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", apply, --server-side, -f, '-']
+            stdin: "{{ tls_secret.stdout | from_json | to_json }}"
+          register: tls_apply
+          changed_when: "'unchanged' not in tls_apply.stdout"
+          no_log: true
 
     - name: Apply the Headlamp project and Application
       when: not ansible_check_mode
