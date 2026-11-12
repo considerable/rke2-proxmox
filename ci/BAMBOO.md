@@ -4,7 +4,7 @@ The current topic pairs each deploy as one independent Argo CD Application: a Bu
 
 `bamboo-build.sh TOPIC` builds an optional linux/amd64 topic image with BuildKit and publishes a commit-SHA tag to `ghcr.io/OWNER/t410-tutorial-TOPIC`. It requires a clean checkout, `GHCR_OWNER`, `BUILDKIT_HOST`, and a private `DOCKER_CONFIG` with package-write credentials. Do not copy the broadly scoped local GitHub CLI credential into the lab. Registry authentication and Git checkout authentication are separate.
 
-The script produces a BuildKit metadata file. Promotion must commit the resulting digest into the topic Deployment and remove that topic's ConfigMap content mount; merely publishing an image does not change an Argo deployment. Existing ConfigMap deployments remain operational until that migration is tested. The Bamboo trial server, license activation, build agent and automatic Git promotion are not yet installed by these scripts.
+The script produces a BuildKit metadata file. Promotion must commit the resulting digest into the topic Deployment and remove that topic's ConfigMap content mount; merely publishing an image does not change an Argo deployment. Existing ConfigMap deployments remain operational until that migration is tested. The [Bamboo trial server](../apps/bamboo/README.md) is managed separately through Argo. License activation, a build agent and automatic Git promotion remain separate setup steps.
 
 ## GHCR retention
 

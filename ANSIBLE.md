@@ -90,3 +90,7 @@ The live test disabled `eno1` with automatic restoration armed, verified IPv4 HT
 This backs up the Ethernet path through the same home router and ISP. The implemented fallback routes IPv4. Direct LAN access to the guests and the wired Proxmox address can be interrupted while Ethernet is down. Use the current Wi-Fi address for Proxmox management during an outage. Existing network sessions may need to reconnect after the egress path changes.
 
 The security mirror advertised WPA packages that returned HTTP 404. Bootstrap used the available signed Bullseye `wpasupplicant` package `2:2.9.0-21+deb11u2`. The preparation playbook accepts `wifi_wpa_package` for an explicit package choice. It normally requests the installed distribution package by name, allowing future security updates through normal package management.
+
+## Bamboo evaluation storage
+
+`ansible/bamboo-storage.yml` creates the UID/GID 2005 home directory on worker 2 before Argo applies the [evaluation server](apps/bamboo/README.md). The local volume is retained and has no enforced quota or off-host backup.

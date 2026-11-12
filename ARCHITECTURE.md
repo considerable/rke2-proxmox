@@ -90,3 +90,7 @@ Headlamp is defined as a pinned Helm chart plus a dedicated viewer ServiceAccoun
 Argo CD and the Grafana/Prometheus stack were bootstrapped with Helm. The exporter scrapes Proxmox with a dedicated read-only token and TLS verification. Grafana displays those metrics through a Mac-only forward. See the [monitoring runbook](apps/monitoring/README.md).
 
 [Terraform manages five AWS secret records](terraform/lab-secrets/README.md), and the AWS CLI manages their values. The power playbooks already read from AWS. The monitoring apps still use their bootstrap Kubernetes Secrets. Monitoring GitOps reconciliation, public OIDC discovery, and the scoped [monitoring identity and External Secrets Operator setup](terraform/monitoring-identity/README.md) remain pending.
+
+### Bamboo evaluation
+
+The [Bamboo trial](apps/bamboo/README.md) is pinned to worker 2 with a retained local home directory and 2 GiB request / 4 GiB memory limit. Evaluation H2 is not a production database. License activation and build-agent/GHCR integration remain separate from the independently deployed Bamboo lesson and cards.
