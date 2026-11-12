@@ -2,7 +2,7 @@
 
 ## 2026-11-12 — Added Headlamp cluster overview
 
-Added a pinned Headlamp chart, viewer RBAC, a separate Argo CD project and Application, and Ansible bootstrap and temporary-login playbooks. The viewer can inspect cluster resources and metrics without Secret access or workload changes.
+Added a pinned Headlamp chart, viewer RBAC, a separate Argo CD project and Application, and Ansible bootstrap and temporary-login playbooks. The viewer can inspect cluster resources and metrics without Secret access or workload changes. Added direct HTTPS access through Proxmox TCP 9443 using a native systemd TCP proxy and a dedicated TLS sidecar. The live Application was Synced and Healthy, the direct Wi-Fi URL returned HTTP 200 with the generated certificate trusted explicitly, and an actual viewer token could read all three nodes and their metrics. Secret listing and workload mutation checks were denied. Deployment used the Wi-Fi management path because Ethernet had no carrier.
 
 ## 2026-11-11 — Verified whole-lab routed Wi-Fi fallback
 
