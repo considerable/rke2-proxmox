@@ -1,78 +1,103 @@
 {
   "id": "bamboo",
-  "title": "Bamboo and GHCR on the T410",
+  "title": "Bamboo → GitHub Actions: the T410 release lab",
   "sections": [
     {
-      "title": "01 / Understand the current deployment",
-      "body": "Each topic has a separate Argo Application. One JSON file holds the lesson and its cards. BusyBox serves that ConfigMap over HTTP; the nginx portal discovers the topic through its catalog. Current topics do not require custom images.",
-      "command": "kubectl -n tutorials get deployments,services"
+      "title": "01 / Translate the pipeline vocabulary",
+      "body": "Bamboo calls the pipeline a plan, grouped into stages containing jobs and tasks. GitHub Actions calls it a workflow containing jobs and steps; needs expresses dependencies. A Bamboo agent corresponds broadly to a GitHub runner. Compare bamboo-specs/bamboo.yaml with .github/workflows/tutorial-bamboo.yml. The Bamboo example is educational and unexecuted because this lab has no license. GitHub Actions is the live release engine.",
+      "command": "cat bamboo-specs/bamboo.yaml\ncat .github/workflows/tutorial-bamboo.yml"
     },
     {
-      "title": "02 / Build an immutable image",
-      "body": "The optional ci/bamboo-build.sh script runs buildctl against an explicitly configured BuildKit endpoint. It packages one topic JSON into an amd64 image and pushes a commit-SHA tag to GHCR. The agent requires a separate registry credential and a clean Git checkout. A Bamboo trial server and licensed agent are still pending.",
-      "command": "sh ci/bamboo-build.sh ansible"
+      "title": "02 / Run the same task in either system",
+      "body": "Both examples call sh ci/release-bamboo.sh. The script validates lesson/card JSON and renders the Bamboo topic using Kustomize. In Bamboo it runs as a script task on an agent. In GitHub Actions it runs as a step on ubuntu-24.04 with a checksummed kubectl v1.36.0. A nonzero exit fails the task or step and prevents publication.",
+      "command": "RELEASE_ENGINE=local sh ci/release-bamboo.sh"
     },
     {
-      "title": "03 / Promote through Git",
-      "body": "A successful push alone does not deploy anything. Commit the resulting immutable digest into the topic workload and remove its ConfigMap content mount when migrating that topic. Argo then reconciles the Git change. Private GHCR pulls also need an image-pull credential.",
-      "command": "kubectl -n argocd get applications"
+      "title": "03 / Publish the release from GitHub Actions",
+      "body": "A source push on main or a manual dispatch starts the workflow. The release job uses its repository-scoped GITHUB_TOKEN with contents:write to commit generated manifests under gitops/releases/bamboo. The Bamboo example archives these files as an artifact for practice; it deliberately does not compete with the live release writer. No kubeconfig, AWS credential or GHCR credential is needed by this workflow.",
+      "command": "gh workflow run tutorial-bamboo.yml --ref main\ngh run list --workflow tutorial-bamboo.yml --limit 5"
     },
     {
-      "title": "04 / Retain useful images",
-      "body": "The GHCR cleaner previews candidates, preserves ten newest versions and protects live cluster references. Untagged manifests and non-build tags survive. Use an explicit context and exact package name. Pause promotions before any separately authorized apply.",
-      "command": "python3 ci/ghcr_cleaner.py --help"
+      "title": "04 / Follow the deployment into RKE2",
+      "body": "Argo CD tutorial-bamboo follows gitops/releases/bamboo on main. GitHub Actions publishes desired state; Argo applies it inside RKE2 on the T410. The service still serves a ConfigMap through BusyBox, so this route does not build or deploy a custom GHCR image. A changed ConfigMap name triggers a new pod. Existing optional GHCR scripts are a separate exercise. A green workflow proves publication, while Argo health and an HTTP content check prove deployment.",
+      "command": "kubectl -n argocd get application tutorial-bamboo\nkubectl -n tutorials rollout status deployment/bamboo-tutorial"
+    },
+    {
+      "title": "05 / Practice failure, rollback and concurrency",
+      "body": "Temporarily break a required JSON field on a practice branch and run python3 ci/validate-dual-tutorial.py to see validation fail without deploying. Restore it before merging. For a live change, edit one card on main, follow the workflow and inspect the Argo rollout. To roll back, revert the source change and let the workflow publish again. GitHub concurrency serializes release jobs; a simultaneous human push can still reject the bot push, in which case rerun on latest main. Bamboo stages/artifacts and GitHub needs/artifacts are related concepts, not identical execution models.",
+      "command": "python3 ci/validate-dual-tutorial.py\ngh run view --log-failed"
     }
   ],
   "cards": [
     {
-      "id": "pair",
-      "question": "How many services does each tutorial and cards pair use?",
-      "answer": "One topic HTTP service serves a JSON document containing both the lesson and cards."
-    },
-    {
-      "id": "registry",
-      "question": "What does GHCR store?",
-      "answer": "OCI container images and associated manifests, not Argo deployment instructions."
-    },
-    {
-      "id": "argo",
-      "question": "What tells Argo to deploy a new image?",
-      "answer": "A Git manifest change selecting the new image digest."
-    },
-    {
-      "id": "sha",
-      "question": "Why tag builds with a commit SHA?",
-      "answer": "It associates the artifact with an exact source revision; deploy with the resolved digest for immutable selection."
-    },
-    {
-      "id": "auth",
-      "question": "Does gh auth setup-git authenticate BuildKit to GHCR?",
-      "answer": "No. BuildKit requires registry credentials through DOCKER_CONFIG."
-    },
-    {
-      "id": "trial",
-      "question": "Is Bamboo free indefinitely?",
-      "answer": "No. The selected trial requires activation and later a paid license."
+      "id": "pipeline",
+      "question": "What is a Bamboo plan called in GitHub Actions?",
+      "answer": "Bamboo: a plan defines the build pipeline. GitHub Actions: a workflow defines the automation in .github/workflows/*.yml."
     },
     {
       "id": "agent",
-      "question": "Where do build tasks execute?",
-      "answer": "On a configured Bamboo build agent with the tools and credentials the task requires."
+      "question": "Where does a Bamboo task or GitHub Actions step run?",
+      "answer": "Bamboo: an agent executes tasks in a job. GitHub Actions: a runner executes steps in a job; this workflow uses ubuntu-24.04."
     },
     {
-      "id": "mount",
-      "question": "What must change when migrating from ConfigMaps to baked-in content?",
-      "answer": "Remove the content ConfigMap mount so it does not hide the JSON baked into the image."
+      "id": "stage",
+      "question": "How do you translate Bamboo stages to GitHub Actions?",
+      "answer": "Bamboo: stages group jobs in sequence, with jobs in a stage able to run in parallel. GitHub Actions: use jobs and needs dependencies; there is no direct stage keyword."
     },
     {
-      "id": "cleanup",
-      "question": "Does the cleaner delete by default?",
-      "answer": "No. It prints a preview. Apply must be requested explicitly."
+      "id": "task",
+      "question": "How is the shared release command called?",
+      "answer": "Bamboo: a Specs script task calls RELEASE_ENGINE=bamboo sh ci/release-bamboo.sh. GitHub Actions: a run step calls the same script with RELEASE_ENGINE=github-actions."
     },
     {
-      "id": "untagged",
-      "question": "Why preserve untagged manifests?",
-      "answer": "They can be child manifests or attestations still needed by a tagged multi-platform image."
+      "id": "specs",
+      "question": "Where are the two pipeline definitions?",
+      "answer": "Bamboo: bamboo-specs/bamboo.yaml is the unexecuted practice example. GitHub Actions: .github/workflows/tutorial-bamboo.yml is the live definition."
+    },
+    {
+      "id": "artifact",
+      "question": "What is the release artifact in this exercise?",
+      "answer": "Bamboo: the example archives rendered Kubernetes files as a shared artifact. GitHub Actions: the job commits those files under gitops/releases/bamboo for Argo CD."
+    },
+    {
+      "id": "trigger",
+      "question": "What starts the live release and its Bamboo equivalent?",
+      "answer": "Bamboo: a configured repository trigger or manual plan run could start it. GitHub Actions: path-filtered main pushes or workflow_dispatch start the live release."
+    },
+    {
+      "id": "failure",
+      "question": "What happens if validation fails?",
+      "answer": "Bamboo: a failing script task fails its job. GitHub Actions: a nonzero run step fails the job before the Git publication step, leaving the last release deployed."
+    },
+    {
+      "id": "credentials",
+      "question": "Which deployment credentials does each example need?",
+      "answer": "Bamboo: the render-only practice example needs no cluster credential; a Git publisher would need its own limited repository credential. GitHub Actions: publication uses its short-lived GITHUB_TOKEN with contents:write; Argo retains cluster access."
+    },
+    {
+      "id": "deploy",
+      "question": "Does either CI engine directly apply manifests to this lab?",
+      "answer": "Bamboo: the practice example only renders an artifact. GitHub Actions: the live job commits desired state. Argo CD performs the actual Kubernetes reconciliation on RKE2."
+    },
+    {
+      "id": "images",
+      "question": "Is the dual exercise currently publishing a GHCR image?",
+      "answer": "Bamboo: optional buildctl/GHCR scripts are separate from the Specs rendering exercise. GitHub Actions: this live workflow releases JSON ConfigMaps through Git, using the existing BusyBox image."
+    },
+    {
+      "id": "rollback",
+      "question": "How does rollback differ between pipeline history and deployed state?",
+      "answer": "Bamboo: rebuilding an old plan result alone does not roll back Argo desired state. GitHub Actions: revert the topic source and rerun the release so Git and Argo agree."
+    },
+    {
+      "id": "health",
+      "question": "What proves the app was deployed, beyond a successful CI run?",
+      "answer": "Bamboo: a successful render says nothing about cluster health. GitHub Actions: a green publisher proves the commit succeeded; check Argo Synced/Healthy, pod rollout and served JSON to prove the T410 deployment."
+    },
+    {
+      "id": "license",
+      "question": "Can both engines run in this lab today?",
+      "answer": "Bamboo: no valid license is available, and self-service Data Center trials ended March 30, 2026. GitHub Actions: the private repository workflow runs under the account’s Actions availability and billing limits."
     }
   ]
 }

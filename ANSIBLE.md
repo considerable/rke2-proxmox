@@ -94,3 +94,5 @@ The security mirror advertised WPA packages that returned HTTP 404. Bootstrap us
 ## Bamboo evaluation storage
 
 `ansible/bamboo-storage.yml` creates the UID/GID 2005 home directory on worker 2 before Argo applies the [evaluation server](apps/bamboo/README.md). The local volume is retained and has no enforced quota or off-host backup.
+
+The [dual CI lesson](ci/DUAL-CI.md) is released by GitHub Actions and reconciled by Argo CD. Ansible continues to own infrastructure configuration; it is not invoked on each content deployment.

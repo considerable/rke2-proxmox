@@ -29,3 +29,5 @@ The lab uses one physical host and one control plane, so a T410 outage takes dow
 The [Ansible Wi-Fi workflow](ANSIBLE.md#whole-lab-wi-fi-backup) provides tested IPv4 internet backup for the host and all three VMs through the Panda AC600. Ethernet remains preferred.
 
 [Bamboo trial server](apps/bamboo/README.md) is running at its setup wizard; license activation and build-agent integration remain pending. [Bamboo/GHCR scripts](ci/BAMBOO.md) cover image building, digest promotion and conservative package cleanup.
+
+[Dual Bamboo/GitHub Actions lab](ci/DUAL-CI.md) translates both pipeline systems and uses GitHub Actions to publish the Bamboo topic release for Argo CD. Both topics include paired Q&A cards.

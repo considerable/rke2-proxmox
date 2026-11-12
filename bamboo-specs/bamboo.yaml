@@ -1,0 +1,27 @@
+# Educational translation. Requires a licensed Bamboo instance, linked Git
+# repository and an agent with Python 3, Git and kubectl v1.36.0 installed.
+# It renders the same release but deliberately does not publish it: GitHub
+# Actions is the sole live release writer for this topic.
+version: 2
+plan:
+  project-key: T410
+  key: DUAL
+  name: Dual tutorial release practice
+stages:
+  - Validate and render:
+      jobs: [Release]
+Release:
+  key: REL
+  tasks:
+    - checkout:
+        force-clean-build: true
+    - script:
+        interpreter: SHELL
+        scripts:
+          - RELEASE_ENGINE=bamboo sh ci/release-bamboo.sh
+  artifacts:
+    - name: Rendered Kubernetes release
+      location: gitops/releases/bamboo
+      pattern: '**/*'
+      shared: true
+      required: true

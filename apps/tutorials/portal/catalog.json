@@ -49,9 +49,9 @@
   },
   {
     "id": "github-actions",
-    "title": "GitHub Actions",
+    "title": "GitHub Actions ↔ Bamboo",
     "tag": "VALIDATE",
-    "summary": "Design a pull-request check for the private GitHub repo."
+    "summary": "Follow the live Git-to-Argo release and compare each step with Bamboo."
   },
   {
     "id": "gitlab-ci",
@@ -73,8 +73,8 @@
   },
   {
     "id": "bamboo",
-    "title": "Bamboo",
+    "title": "Bamboo ↔ GitHub Actions",
     "tag": "BUILD",
-    "summary": "Build topic images, publish to GHCR, and promote through Git."
+    "summary": "Translate plans, agents and tasks into a working GitHub Actions release."
   }
 ]

@@ -56,3 +56,7 @@ curl -fsS http://127.0.0.1:13080/api/ansible
 - [Grafana data sources](https://grafana.com/docs/grafana/latest/datasources/)
 
 The Bamboo topic covers the current ConfigMap deployment and optional image pipeline preparation. See [Bamboo/GHCR](../../ci/BAMBOO.md) for the uncompleted server and promotion steps.
+
+## Paired Bamboo and GitHub Actions practice
+
+Both topics now offer five lesson sections and fourteen dual Q&A cards. See [the shared release pipeline](../../ci/DUAL-CI.md): GitHub Actions publishes the Bamboo release to Git and Argo applies it. Bamboo Specs provides the corresponding unexecuted teaching example.

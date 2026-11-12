@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-12 — Dual Bamboo / GitHub Actions release lab
+
+Reworked both topic lessons and fourteen cards per topic into paired Bamboo/Actions explanations. Added a shared validator/render task, a render-only Bamboo Specs example, and a GitHub Actions publisher using the repository job token. Argo will follow the generated Bamboo release once the first successful workflow has published it. Existing BusyBox/ConfigMap deployment avoids requiring GHCR credentials. Bamboo remains unlicensed; current Atlassian guidance says self-service Data Center trials ended March 30, 2026. Local JSON validation, shell syntax and both topic renders passed. Live workflow/deployment verification follows.
+
 ## 2026-11-12 — Added Headlamp cluster overview
 
 Added a pinned Headlamp chart, viewer RBAC, a separate Argo CD project and Application, and Ansible bootstrap and temporary-login playbooks. The viewer can inspect cluster resources and metrics without Secret access or workload changes. Added direct HTTPS access through Proxmox TCP 9443 using a native systemd TCP proxy and a dedicated TLS sidecar. The live Application was Synced and Healthy, the direct Wi-Fi URL returned HTTP 200 with the generated certificate trusted explicitly, and an actual viewer token could read all three nodes and their metrics. Secret listing and workload mutation checks were denied. Deployment used the Wi-Fi management path because Ethernet had no carrier.

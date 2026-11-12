@@ -94,3 +94,7 @@ Argo CD and the Grafana/Prometheus stack were bootstrapped with Helm. The export
 ### Bamboo evaluation
 
 The [Bamboo trial](apps/bamboo/README.md) is pinned to worker 2 with a retained local home directory and 2 GiB request / 4 GiB memory limit. Evaluation H2 is not a production database. License activation and build-agent/GHCR integration remain separate from the independently deployed Bamboo lesson and cards.
+
+### Dual CI learning path
+
+[GitHub Actions](ci/DUAL-CI.md) validates the paired Bamboo/Actions content and publishes the Bamboo topic’s generated manifests in Git. Argo CD applies that release to the existing ConfigMap/BusyBox service. The workflow needs no access to the home LAN or cluster credentials. The Bamboo Specs translation is render-only practice pending licensed access; it is not a second release writer.
