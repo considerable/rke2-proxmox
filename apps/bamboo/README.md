@@ -10,7 +10,7 @@ kubectl -n bamboo port-forward service/bamboo 18446:8085
 
 Argo needs a repository credential scoped to project `t410-bamboo` for the private repository. The live bootstrap reuses the existing read-only repository deploy key in a separately project-scoped Secret; no key is committed.
 
-Open http://127.0.0.1:18446/ while the forward runs. This is an evaluation installation: finish the wizard with an Atlassian trial license and keep any generated credentials in AWS Secrets Manager. H2 is for evaluation only. The server has a 1–2 GiB JVM heap, 2 GiB memory request and 4 GiB container limit. A TCP readiness probe confirms a listening server, not license activation or successful builds.
+Verified live on 2026-11-12: Argo reported Synced/Healthy, the PVC was Bound, and HTTP returned “Bamboo setup wizard - Atlassian Bamboo”. Open http://127.0.0.1:18446/ while the forward runs. This is an evaluation installation: finish the wizard with an Atlassian trial license and keep any generated credentials in AWS Secrets Manager. H2 is for evaluation only. The server has a 1–2 GiB JVM heap, 2 GiB memory request and 4 GiB container limit. A TCP readiness probe confirms a listening server, not license activation or successful builds.
 
 The server has no GitHub credential or build agent injected. [Build scripts and GHCR retention](../../ci/BAMBOO.md) describe the next integration steps. Do not enable untrusted builds with broad host or GitHub access.
 
