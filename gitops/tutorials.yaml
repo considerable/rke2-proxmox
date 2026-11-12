@@ -314,7 +314,7 @@ spec:
   source:
     repoURL: git@github.com:considerable/rke2-proxmox.git
     targetRevision: main
-    path: apps/tutorials/bamboo
+    path: gitops/releases/bamboo
   destination:
     server: https://kubernetes.default.svc
     namespace: tutorials
