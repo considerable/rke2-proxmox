@@ -10,3 +10,6 @@
 *.pem
 .env
 .env.*
+
+# BuildKit metadata and Bamboo build artifacts
+/dist/

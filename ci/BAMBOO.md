@@ -1,0 +1,22 @@
+# Bamboo and GHCR build preparation
+
+The current topic pairs each deploy as one independent Argo CD Application: a BusyBox HTTP Deployment, Service and generated ConfigMap. Its `tutorial.json` contains both lessons and flash cards. The nginx portal routes requests to each topic Service. Topic content currently ships through Git/ConfigMaps, not custom images.
+
+`bamboo-build.sh TOPIC` builds an optional linux/amd64 topic image with BuildKit and publishes a commit-SHA tag to `ghcr.io/OWNER/t410-tutorial-TOPIC`. It requires a clean checkout, `GHCR_OWNER`, `BUILDKIT_HOST`, and a private `DOCKER_CONFIG` with package-write credentials. Do not copy the broadly scoped local GitHub CLI credential into the lab. Registry authentication and Git checkout authentication are separate.
+
+The script produces a BuildKit metadata file. Promotion must commit the resulting digest into the topic Deployment and remove that topic's ConfigMap content mount; merely publishing an image does not change an Argo deployment. Existing ConfigMap deployments remain operational until that migration is tested. The Bamboo trial server, license activation, build agent and automatic Git promotion are not yet installed by these scripts.
+
+## GHCR retention
+
+`ghcr_cleaner.py` uses `gh api` with the current CLI login and `skopeo inspect --raw` with its own GHCR registry authentication. Both tools and credentials must be present; missing access aborts the run. It requires exact package names and an explicit Kubernetes context. For example, after package authorization:
+
+```sh
+python3 ci/ghcr_cleaner.py --owner considerable --owner-type user \
+  --package t410-tutorial-ansible --context YOUR_VERIFIED_LAB_CONTEXT
+```
+
+Preview is the default. `--apply` enables deletion and must be chosen explicitly. No live deletions have been run. It preserves ten newest versions, versions younger than 30 days, all untagged manifests, and every version with a tag outside the `sha-<40 hexadecimal characters>` scheme. It recursively inspects OCI indexes and protects their child digests, including tagged children. It protects images found in live pods and workload templates, including old ReplicaSets, and rechecks both retention and cluster references before deletion. Cluster/API errors abort processing.
+
+Add `--protect-image` for manifests referenced elsewhere. Only the specified cluster is inspected. Pause deployments and registry publishing/tag updates during cleanup: GitHub deletion and Kubernetes rollout cannot be made atomic. Untagged preservation deliberately retains multi-platform child manifests and attestations, so this tool does not promise to reclaim all unused registry storage. Package administration and read/delete package permissions are required for apply; GitHub scope grants alone do not confer package ownership.
+
+This implements a conservative retention workflow inspired by the prior S3 exercise; the actual S3 cleaner source was not available in the linked chat.

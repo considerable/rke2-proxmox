@@ -1,0 +1,78 @@
+{
+  "id": "bamboo",
+  "title": "Bamboo and GHCR on the T410",
+  "sections": [
+    {
+      "title": "01 / Understand the current deployment",
+      "body": "Each topic has a separate Argo Application. One JSON file holds the lesson and its cards. BusyBox serves that ConfigMap over HTTP; the nginx portal discovers the topic through its catalog. Current topics do not require custom images.",
+      "command": "kubectl -n tutorials get deployments,services"
+    },
+    {
+      "title": "02 / Build an immutable image",
+      "body": "The optional ci/bamboo-build.sh script runs buildctl against an explicitly configured BuildKit endpoint. It packages one topic JSON into an amd64 image and pushes a commit-SHA tag to GHCR. The agent requires a separate registry credential and a clean Git checkout. A Bamboo trial server and licensed agent are still pending.",
+      "command": "sh ci/bamboo-build.sh ansible"
+    },
+    {
+      "title": "03 / Promote through Git",
+      "body": "A successful push alone does not deploy anything. Commit the resulting immutable digest into the topic workload and remove its ConfigMap content mount when migrating that topic. Argo then reconciles the Git change. Private GHCR pulls also need an image-pull credential.",
+      "command": "kubectl -n argocd get applications"
+    },
+    {
+      "title": "04 / Retain useful images",
+      "body": "The GHCR cleaner previews candidates, preserves ten newest versions and protects live cluster references. Untagged manifests and non-build tags survive. Use an explicit context and exact package name. Pause promotions before any separately authorized apply.",
+      "command": "python3 ci/ghcr_cleaner.py --help"
+    }
+  ],
+  "cards": [
+    {
+      "id": "pair",
+      "question": "How many services does each tutorial and cards pair use?",
+      "answer": "One topic HTTP service serves a JSON document containing both the lesson and cards."
+    },
+    {
+      "id": "registry",
+      "question": "What does GHCR store?",
+      "answer": "OCI container images and associated manifests, not Argo deployment instructions."
+    },
+    {
+      "id": "argo",
+      "question": "What tells Argo to deploy a new image?",
+      "answer": "A Git manifest change selecting the new image digest."
+    },
+    {
+      "id": "sha",
+      "question": "Why tag builds with a commit SHA?",
+      "answer": "It associates the artifact with an exact source revision; deploy with the resolved digest for immutable selection."
+    },
+    {
+      "id": "auth",
+      "question": "Does gh auth setup-git authenticate BuildKit to GHCR?",
+      "answer": "No. BuildKit requires registry credentials through DOCKER_CONFIG."
+    },
+    {
+      "id": "trial",
+      "question": "Is Bamboo free indefinitely?",
+      "answer": "No. The selected trial requires activation and later a paid license."
+    },
+    {
+      "id": "agent",
+      "question": "Where do build tasks execute?",
+      "answer": "On a configured Bamboo build agent with the tools and credentials the task requires."
+    },
+    {
+      "id": "mount",
+      "question": "What must change when migrating from ConfigMaps to baked-in content?",
+      "answer": "Remove the content ConfigMap mount so it does not hide the JSON baked into the image."
+    },
+    {
+      "id": "cleanup",
+      "question": "Does the cleaner delete by default?",
+      "answer": "No. It prints a preview. Apply must be requested explicitly."
+    },
+    {
+      "id": "untagged",
+      "question": "Why preserve untagged manifests?",
+      "answer": "They can be child manifests or attestations still needed by a tagged multi-platform image."
+    }
+  ]
+}

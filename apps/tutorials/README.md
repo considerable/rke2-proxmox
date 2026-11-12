@@ -1,6 +1,6 @@
 # T410 Lab School
 
-The portal serves twelve tutorials with ten flash cards each. Learners can reveal answers, move through a deck, and mark cards learned. Progress stays in the browser. Lesson content is versioned in Git and published through Argo CD.
+The portal serves thirteen tutorials with ten flash cards each. Learners can reveal answers, move through a deck, and mark cards learned. Progress stays in the browser. Lesson content is versioned in Git and published through Argo CD.
 
 | Argo CD Application | Service | Content |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ All services are ClusterIP in the `tutorials` namespace. Each topic serves its o
 The T410 deployment is live and its Applications sync from the [private project repository](https://github.com/considerable/rke2-proxmox). For a rebuild, use the steps below.
 
 1. Register the private GitHub repository in Argo CD with a read-only SSH deploy key and trusted GitHub SSH host keys.
-2. Apply the [project and thirteen Applications](../../gitops/tutorials.yaml) against the verified T410 RKE2 context. Argo CD then reconciles each component from `main`.
+2. Apply the [project and fourteen Applications](../../gitops/tutorials.yaml) against the verified T410 RKE2 context. Argo CD then reconciles each component from `main`.
 3. Open a local forward and visit `http://127.0.0.1:13080/`.
 
 ```sh
@@ -54,3 +54,5 @@ curl -fsS http://127.0.0.1:13080/api/ansible
 - [T410 monitoring runbook](../monitoring/README.md)
 - [Prometheus jobs and instances](https://prometheus.io/docs/concepts/jobs_instances/)
 - [Grafana data sources](https://grafana.com/docs/grafana/latest/datasources/)
+
+The Bamboo topic covers the current ConfigMap deployment and optional image pipeline preparation. See [Bamboo/GHCR](../../ci/BAMBOO.md) for the uncompleted server and promotion steps.

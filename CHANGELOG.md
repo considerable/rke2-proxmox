@@ -304,3 +304,10 @@ The DIMM lines group identical results from the eight slots. SMBIOS reports 64 G
 | Proxmox boot, drivers, and accelerated VM execution | Ubuntu was running and `pveversion` was unavailable on PATH. No Proxmox boot or VM test was performed. The ITLB status line and the loaded KVM driver warrant a runtime acceleration check. |
 | Proxmox affinity, NUMA binding and guest performance | No VM settings or running QEMU threads were observed. The proposed allocation requires validation after installation. |
 | Secondary NIC uplink and lab VLAN | `eno2` showed no carrier. Switch/VLAN configuration and connectivity were outside the SSH survey. |
+
+## 2026-11-12 — Bamboo/GHCR script preparation
+
+- Added `ci/bamboo-build.sh` and `ci/deck.Dockerfile` for optional BuildKit topic-image publishing, with separate registry credentials and explicit inputs. Existing tutorial pairs continue to deploy JSON ConfigMaps through their individual Argo Applications.
+- Added `ci/ghcr_cleaner.py`: preview by default, exact package selection, conservative tag/age retention and live Kubernetes image protection. No package deletion performed.
+- Python compilation, four retention/dependency tests, shell syntax checks, and Bamboo/portal manifest rendering passed. Peer review found and resolved build-output and OCI index-child retention issues. GitHub CLI repository access verified for considerable; its token still reported no package scopes. The device authorization page was reached, but its Authorize button remained disabled. Image publishing and live cleanup access are unverified.
+- Added the Bamboo tutorial and ten cards as a thirteenth independent topic. Bamboo trial installation, licensing and end-to-end image promotion remain outstanding; these preparation scripts do not claim a working Bamboo server.

@@ -70,5 +70,11 @@
     "title": "Observability",
     "tag": "MEASURE",
     "summary": "Follow T410 metrics through the exporter, Prometheus, and Grafana."
+  },
+  {
+    "id": "bamboo",
+    "title": "Bamboo",
+    "tag": "BUILD",
+    "summary": "Build topic images, publish to GHCR, and promote through Git."
   }
 ]
