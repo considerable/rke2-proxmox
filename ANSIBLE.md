@@ -52,6 +52,10 @@ ansible-playbook -i ansible/power.ini.example ansible/shutdown-lab.yml
 
 Use your private inventory path if the example addresses or accounts differ. Run the second command only when ready to power down. If iDRAC status fails, fix management access and rerun the check. The VMs are configured to start automatically on the next host boot.
 
+## Bootstrap Headlamp
+
+[headlamp.yml](ansible/headlamp.yml) targets the local control machine, verifies the T410 kubeconfig, registers the private repository when supplied a read-only deploy key, and bootstraps the Headlamp Argo CD Application. [headlamp-login.yml](ansible/headlamp-login.yml) requests a temporary viewer token and copies it to the Mac clipboard. See [the dashboard runbook](apps/headlamp/README.md) for the commands.
+
 ## Existing automation
 
 The legacy k3s cluster was removed from the T410. The files below are historical and would recreate the legacy deployment if run.

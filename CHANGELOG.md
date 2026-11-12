@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-12 — Added Headlamp cluster overview
+
+Added a pinned Headlamp chart, viewer RBAC, a separate Argo CD project and Application, and Ansible bootstrap and temporary-login playbooks. The viewer can inspect cluster resources and metrics without Secret access or workload changes.
+
 ## 2026-11-11 — Verified whole-lab routed Wi-Fi fallback
 
 Terraform added the Wi-Fi secret record and the AWS CLI stored the supplied credential. Ansible configured the MT7610U station, DHCP source routing, guest-specific NAT, and the automatic wired/Wi-Fi selector. Wi-Fi associated and received `192.168.12.135`. The three guests now use Proxmox as their IPv4 internet gateway.

@@ -1,0 +1,33 @@
+fullnameOverride: headlamp
+replicaCount: 1
+clusterRoleBinding:
+  create: false
+serviceAccount:
+  create: true
+  name: headlamp-server
+config:
+  inCluster: true
+  inClusterContextName: t410-rke2
+  unsafeUseServiceAccountToken: false
+  oidc:
+    secret:
+      create: false
+service:
+  type: ClusterIP
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 100
+  runAsGroup: 101
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+  seccompProfile:
+    type: RuntimeDefault

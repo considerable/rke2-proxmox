@@ -1,0 +1,79 @@
+---
+- name: Bootstrap the Git-managed Headlamp application
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    lab_kubeconfig: "{{ lookup('env', 'KUBECONFIG') }}"
+  tasks:
+    - name: Require an explicit private lab kubeconfig
+      ansible.builtin.assert:
+        that: lab_kubeconfig | length > 0
+        fail_msg: Set KUBECONFIG or pass lab_kubeconfig with the private T410 kubeconfig path.
+
+    - name: Verify the target API address
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", config, view, --minify, -o, 'jsonpath={.clusters[0].cluster.server}']
+      changed_when: false
+      register: target_api
+      check_mode: false
+      failed_when: target_api.stdout != 'https://192.168.12.221:6443'
+
+    - name: Register a project-scoped private repository credential when supplied
+      when: headlamp_repo_key_file is defined and not ansible_check_mode
+      block:
+        - name: Build the repository Secret without logging the key
+          ansible.builtin.command:
+            argv:
+              - kubectl
+              - --kubeconfig
+              - "{{ lab_kubeconfig }}"
+              - -n
+              - argocd
+              - create
+              - secret
+              - generic
+              - t410-headlamp-repository
+              - --from-literal=type=git
+              - --from-literal=project=t410-headlamp
+              - --from-literal=url=git@github.com:considerable/rke2-proxmox.git
+              - "--from-file=sshPrivateKey={{ headlamp_repo_key_file }}"
+              - --dry-run=client
+              - -o
+              - json
+          changed_when: false
+          no_log: true
+          register: repository_secret
+
+        - name: Apply the repository Secret
+          ansible.builtin.command:
+            argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", apply, --server-side, -f, '-']
+            stdin: "{{ repository_secret.stdout | from_json | to_json }}"
+          no_log: true
+          register: repository_apply
+          changed_when: "'unchanged' not in repository_apply.stdout"
+
+        - name: Identify the repository Secret to Argo CD
+          ansible.builtin.command:
+            argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", -n, argocd, label, secret, t410-headlamp-repository, argocd.argoproj.io/secret-type=repository, --overwrite]
+          register: repository_label
+          changed_when: "'not labeled' not in repository_label.stdout"
+
+    - name: Apply the Headlamp project and Application
+      when: not ansible_check_mode
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", apply, -f, "{{ playbook_dir }}/../gitops/headlamp.yaml"]
+      register: headlamp_apply
+      changed_when: "'created' in headlamp_apply.stdout or 'configured' in headlamp_apply.stdout"
+
+    - name: Wait for Argo CD to synchronize Headlamp
+      when: not ansible_check_mode
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", -n, argocd, get, application, headlamp, -o, json]
+      register: headlamp_status
+      changed_when: false
+      until:
+        - (headlamp_status.stdout | from_json).get('status', {}).get('sync', {}).get('status') == 'Synced'
+        - (headlamp_status.stdout | from_json).get('status', {}).get('health', {}).get('status') == 'Healthy'
+      retries: 36
+      delay: 5

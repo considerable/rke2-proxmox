@@ -1,0 +1,41 @@
+---
+- name: Copy a temporary read-only Headlamp login to the Mac clipboard
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    lab_kubeconfig: "{{ lookup('env', 'KUBECONFIG') }}"
+  tasks:
+    - name: Require the private lab kubeconfig
+      ansible.builtin.assert:
+        that: lab_kubeconfig | length > 0
+
+    - name: Verify the target cluster
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", config, view, --minify, -o, 'jsonpath={.clusters[0].cluster.server}']
+      register: target_api
+      check_mode: false
+      changed_when: false
+      failed_when: target_api.stdout != 'https://192.168.12.221:6443'
+
+    - name: Request an eight-hour viewer token
+      when: not ansible_check_mode
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", -n, headlamp, create, token, headlamp-viewer, --duration=8h]
+      no_log: true
+      changed_when: false
+      register: viewer_token
+
+    - name: Copy the token to the Mac clipboard
+      when: not ansible_check_mode
+      ansible.builtin.command:
+        argv: [pbcopy]
+        stdin: "{{ viewer_token.stdout }}"
+        stdin_add_newline: false
+      no_log: true
+      changed_when: false
+
+    - name: Report login readiness
+      when: not ansible_check_mode
+      ansible.builtin.debug:
+        msg: Paste the clipboard into Headlamp's token login. This viewer token expires in about eight hours.

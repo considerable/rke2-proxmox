@@ -16,6 +16,7 @@ All three RKE2 nodes returned to Ready after an Ansible-controlled cold start. B
 
 The lab uses one physical host and one control plane, so a T410 outage takes down the entire cluster. Compute and storage run locally. AWS Secrets Manager is an off-host service billed separately.
 
+- [Headlamp](apps/headlamp/README.md) — read-only RKE2 nodes, workloads, logs, events, and metrics.
 - [Architecture](ARCHITECTURE.md) — topology, placement, networking, and acceptance checks.
 - [Ansible](ANSIBLE.md) — guest configuration and [Proxmox/iDRAC startup and shutdown](ANSIBLE.md#start-the-lab).
 - [Changelog and hardware discovery](CHANGELOG.md) — SSH commands, observed output, and open checks.

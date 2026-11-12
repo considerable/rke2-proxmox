@@ -13,4 +13,10 @@ done
 helm template monitoring-stack kube-prometheus-stack --repo https://prometheus-community.github.io/helm-charts \
   --version "$chart_version" --namespace monitoring --include-crds \
   --values apps/monitoring/values.yaml >/dev/null
-printf '%s\n' 'PVE exporter, tutorials, and monitoring chart rendered successfully.'
+kubectl kustomize apps/headlamp/access >/dev/null
+headlamp_version=$(awk -F '"' '/^[[:space:]]*targetRevision: "[0-9]/ {print $2}' gitops/headlamp.yaml)
+test -n "$headlamp_version"
+helm template headlamp headlamp --repo https://kubernetes-sigs.github.io/headlamp/ \
+  --version "$headlamp_version" --namespace headlamp \
+  --values apps/headlamp/values.yaml >/dev/null
+printf '%s\n' 'PVE exporter, tutorials, monitoring chart, and Headlamp rendered successfully.'

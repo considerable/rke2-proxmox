@@ -77,6 +77,10 @@ Proxmox and the three 64 GiB thin-provisioned guest disks use the PERC-backed SS
 
 The controller and its embedded etcd run on one VM. A controller outage interrupts the API and scheduling, and a host outage takes down the whole lab. The cold-start test brought all three nodes back to Ready. Cross-node network testing, placement measurements under representative load, and an etcd snapshot restore remain separate acceptance checks.
 
+## Headlamp cluster overview
+
+Headlamp is defined as a pinned Helm chart plus a dedicated viewer ServiceAccount and read-only cluster RBAC. A separate Argo CD Application reconciles both sources. Ansible registers the repository and bootstraps that Application. Access uses a Mac-only port forward and an eight-hour viewer token. See the [Headlamp runbook](apps/headlamp/README.md).
+
 ## Power and workloads
 
 [T410 Lab School](apps/tutorials/README.md) runs as a portal and twelve independent tutorial services. Argo CD tracks each component as its own Application in the tutorials namespace. The portal uses same-origin proxy routes and keeps study progress in the learner’s browser.
