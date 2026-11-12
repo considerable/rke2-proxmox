@@ -41,3 +41,7 @@ Release jobs are serialized. Concurrent human pushes can reject the bot's ordina
 The Bamboo Specs example requires a licensed instance, linked repository and agent tools. It has not run in Bamboo. Atlassian ended self-service Data Center trial generation on March 30, 2026; the installed server remains at its setup wizard without a license. The example deliberately archives its result without publishing, so two CI systems cannot race the live release directory.
 
 References: [Bamboo 12 Specs format](https://confluence.atlassian.com/bamboo1200/bamboo-specs-yaml-format-1680481857.html), [GitHub job token](https://docs.github.com/en/actions/concepts/security/github_token), [Bamboo trial restrictions](https://confluence.atlassian.com/bamboo/get-a-bamboo-data-center-trial-license-1189482375.html).
+
+## Verified on the T410
+
+The [first Actions run](https://github.com/considerable/rke2-proxmox/actions/runs/43304828071) published release commit `7d1102e`. Argo reported the Bamboo release, companion Actions topic and portal Synced/Healthy. Live HTTP checks confirmed five sections and fourteen paired cards; the Bamboo pod template identifies `github-actions` as its release engine. The [manual rerun](https://github.com/considerable/rke2-proxmox/actions/runs/43305041449) passed with “Release already current”. A deliberately malformed card in a temporary copy failed validation.
