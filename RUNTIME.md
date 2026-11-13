@@ -1,0 +1,73 @@
+# Where this lab actually runs
+
+The tutorial portal, lessons and flash cards run as Kubernetes containers in **RKE2 inside three Ubuntu VMs on the Dell T410**. Proxmox VE (`pve.lan`) is the bare-metal hypervisor. The Mac is the editing and administration machine. Starting Docker Desktop on the Mac is not needed to inspect or deploy these services.
+
+```mermaid
+flowchart LR
+    repo[GitHub: considerable/rke2-proxmox main] --> argo[Argo CD inside RKE2]
+    argo --> content[ConfigMaps from repository JSON/assets]
+    hub[Docker Hub: generic server images] --> runtime[RKE2 containerd on Ubuntu VMs]
+    content --> pods[Tutorial pods and portal]
+    runtime --> pods
+    subgraph T410[Physical Dell T410]
+      pve[Proxmox VE / pve.lan] --> vms[Ubuntu VMs 201, 202, 203]
+      vms --> runtime
+      vms --> argo
+    end
+    mac[Mac: VS Code / CLI / browser] --> repo
+    mac --> pods
+```
+
+| Item | Location / source |
+| --- | --- |
+| Project source | `/Volumes/256GB/code/rke2-proxmox` on the Mac; private GitHub repo `considerable/rke2-proxmox` |
+| VM 201 | `rke2-server`, configured IP `192.168.12.221` |
+| VM 202 | `rke2-worker-1`, configured IP `192.168.12.222` |
+| VM 203 | `rke2-worker-2`, configured IP `192.168.12.223` |
+| Tutorial resources | RKE2 namespace `tutorials`; see `gitops/tutorials.yaml` |
+| Every topic server image, including Bamboo | `docker.io/library/busybox:1.37.0`, pulled from Docker Hub |
+| Portal server image | `docker.io/nginxinc/nginx-unprivileged:1.28.0-alpine`, pulled from Docker Hub |
+| Lesson + cards | `apps/tutorials/<topic>/tutorial.json` → generated ConfigMap → read-only `/srv/tutorial/tutorial.json` in the topic pod |
+| Portal UI + catalog | `apps/tutorials/portal/` → generated ConfigMaps → nginx pod |
+| Image cache | Each Ubuntu RKE2 node's containerd storage under `/var/lib/rancher/rke2/agent/containerd/`; not a directory of ordinary Docker image files |
+| Custom images in GHCR | None used by the tutorial manifests. `ci/deck.Dockerfile`, build/promotion helpers and cleaner are optional exercises, not the active deployment pipeline |
+
+The Deployment image settings were also verified through the live API on 2026-11-13: thirteen BusyBox topics and one nginx portal. These are the checked-in topology and image settings. Use the commands below to verify live state and resolved image digests; a configured tag alone is not proof of what a currently running pod has cached.
+
+## How a tutorial is deployed
+
+Every topic, including Bamboo, uses the same path:
+
+1. Edit `apps/tutorials/<topic>/tutorial.json`, validate/render, commit and push to `main`.
+2. Its Argo Application reads `apps/tutorials/<topic>` directly and runs Kustomize.
+3. The generated ConfigMap name changes with content, causing that topic Deployment to roll.
+4. The portal proxies `/api/<topic>` to `<topic>-tutorial` in namespace `tutorials`.
+
+A tutorial and its cards are **one topic microservice**, not separate lesson and card containers. The portal is a separate microservice. No live Bamboo build server, special Actions publisher or custom image build is required for this model. CI concepts in the lessons are teaching material; do not infer an active pipeline from them. Other lab components have their own deployment methods; this paragraph describes the tutorial collection.
+
+## Verify from the Mac
+
+Use a private, reachable T410 kubeconfig. Do not paste it into chat or commit it. `kubectl` operates the remote cluster even when invoked on the Mac.
+
+```sh
+kubectl config current-context
+kubectl get nodes -o wide
+kubectl -n tutorials get pods -o wide
+kubectl -n tutorials get deploy -o 'custom-columns=NAME:.metadata.name,IMAGES:.spec.template.spec.containers[*].image'
+kubectl -n tutorials get pods -o 'custom-columns=NAME:.metadata.name,NODE:.spec.nodeName,IMAGE_ID:.status.containerStatuses[*].imageID'
+kubectl -n argocd get applications
+kubectl -n tutorials get configmaps
+kubectl -n tutorials port-forward svc/tutorial-portal 13080:80
+# Then browse http://127.0.0.1:13080/
+```
+
+`127.0.0.1` in a kubeconfig or app URL is a local tunnel endpoint, not proof that the cluster or app runs on the Mac. If it refuses a connection, restore the tunnel or use the appropriate verified LAN path. Proxmox Wi-Fi management has used `192.168.12.135`, wired management `192.168.12.168`; DHCP/link state must be checked rather than assumed.
+
+For low-level image inspection, SSH to the **Ubuntu RKE2 node hosting the pod**, then run:
+
+```sh
+sudo /var/lib/rancher/rke2/bin/crictl \
+  --runtime-endpoint unix:///run/k3s/containerd/containerd.sock images
+```
+
+`docker image ls` on the Mac lists a different runtime and cannot answer what images the T410 RKE2 nodes are running. Proxmox itself hosts the VMs; run the container-runtime command inside the guest, not the Proxmox host.

@@ -51,7 +51,7 @@
     "id": "github-actions",
     "title": "GitHub Actions ↔ Bamboo",
     "tag": "VALIDATE",
-    "summary": "Follow the live Git-to-Argo release and compare each step with Bamboo."
+    "summary": "Compare Bamboo and GitHub Actions concepts using the T410 Git-to-Argo deployment."
   },
   {
     "id": "gitlab-ci",
@@ -75,6 +75,6 @@
     "id": "bamboo",
     "title": "Bamboo ↔ GitHub Actions",
     "tag": "BUILD",
-    "summary": "Translate plans, agents and tasks into a working GitHub Actions release."
+    "summary": "Compare Bamboo and GitHub Actions concepts using the T410 Git-to-Argo deployment."
   }
 ]

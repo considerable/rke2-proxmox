@@ -60,7 +60,7 @@
 
     - name: Write and validate the gateway override
       block:
-        - name: Configure the Proxmox gateway without changing the guest address
+        - name: Keep the documented guest address and Proxmox gateway during Wi-Fi failover
           ansible.builtin.copy:
             dest: /etc/netplan/90-t410-gateway.yaml
             mode: '0600'
@@ -69,9 +69,11 @@
                 version: 2
                 ethernets:
                   eth0:
-                    dhcp4: true
-                    dhcp4-overrides:
-                      use-routes: false
+                    dhcp4: false
+                    addresses:
+                      - "{{ ansible_host }}/24"
+                    nameservers:
+                      addresses: [192.168.12.1]
                     routes:
                       - to: 192.168.12.0/24
                         scope: link

@@ -1,6 +1,6 @@
 # T410 Lab School
 
-The portal serves thirteen tutorials with ten flash cards each. Learners can reveal answers, move through a deck, and mark cards learned. Progress stays in the browser. Lesson content is versioned in Git and published through Argo CD.
+The portal serves thirteen tutorials with ten cards per topic, except Bamboo and GitHub Actions with fourteen paired cards each. Learners can reveal answers, move through a deck, and mark cards learned. Progress stays in the browser. Lesson content is versioned in Git and published through Argo CD.
 
 | Argo CD Application | Service | Content |
 | --- | --- | --- |
@@ -13,7 +13,8 @@ The portal serves thirteen tutorials with ten flash cards each. Learners can rev
 | `tutorial-helm` | `helm-tutorial` | Charts, values, releases, and the monitoring handoff |
 | `tutorial-python3` | `python3-tutorial` | Standard-library JSON parsing and lab inspection |
 | `tutorial-codex` | `codex-tutorial` | Repository instructions, diffs, verification, and authorization |
-| `tutorial-github-actions` | `github-actions-tutorial` | Pull-request triggers, jobs, and runner permissions |
+| `tutorial-github-actions` | `github-actions-tutorial` | Paired Bamboo/Actions concepts and the standard Argo deployment |
+| `tutorial-bamboo` | `bamboo-tutorial` | Paired Bamboo/Actions lesson and flash cards |
 | `tutorial-gitlab-ci` | `gitlab-ci-tutorial` | Stages, jobs, rules, and runners |
 | `tutorial-jenkins` | `jenkins-tutorial` | Jenkinsfile, agents, stages, and credential boundaries |
 | `tutorial-observability` | `observability-tutorial` | Proxmox metrics, PromQL, Grafana, and troubleshooting |
@@ -55,8 +56,6 @@ curl -fsS http://127.0.0.1:13080/api/ansible
 - [Prometheus jobs and instances](https://prometheus.io/docs/concepts/jobs_instances/)
 - [Grafana data sources](https://grafana.com/docs/grafana/latest/datasources/)
 
-The Bamboo topic covers the current ConfigMap deployment and optional image pipeline preparation. See [Bamboo/GHCR](../../ci/BAMBOO.md) for the uncompleted server and promotion steps.
+## Bamboo and image locations
 
-## Paired Bamboo and GitHub Actions practice
-
-Both topics now offer five lesson sections and fourteen dual Q&A cards. See [the shared release pipeline](../../ci/DUAL-CI.md): GitHub Actions publishes the Bamboo release to Git and Argo applies it. Bamboo Specs provides the corresponding unexecuted teaching example.
+Bamboo uses `apps/tutorials/bamboo` directly, exactly like the other topics. Lessons and cards are served together by its BusyBox topic microservice. [RUNTIME.md](../../RUNTIME.md) explains Docker Hub images, RKE2 containerd caches and ConfigMap content. [Paired CI teaching material](../../ci/DUAL-CI.md) does not require a CI server or special publisher.

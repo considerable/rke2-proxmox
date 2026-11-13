@@ -1,7 +1,6 @@
 # Educational translation. Requires a licensed Bamboo instance, linked Git
 # repository and an agent with Python 3, Git and kubectl v1.36.0 installed.
-# It renders the same release but deliberately does not publish it: GitHub
-# Actions is the sole live release writer for this topic.
+# Rendering is practice only. Argo deploys source overlays directly.
 version: 2
 plan:
   project-key: T410
@@ -18,10 +17,10 @@ Release:
     - script:
         interpreter: SHELL
         scripts:
-          - RELEASE_ENGINE=bamboo sh ci/release-bamboo.sh
+          - sh ci/render-tutorial.sh bamboo
   artifacts:
     - name: Rendered Kubernetes release
-      location: gitops/releases/bamboo
+      location: dist/bamboo
       pattern: '**/*'
       shared: true
       required: true

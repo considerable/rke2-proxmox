@@ -91,10 +91,6 @@ Argo CD and the Grafana/Prometheus stack were bootstrapped with Helm. The export
 
 [Terraform manages five AWS secret records](terraform/lab-secrets/README.md), and the AWS CLI manages their values. The power playbooks already read from AWS. The monitoring apps still use their bootstrap Kubernetes Secrets. Monitoring GitOps reconciliation, public OIDC discovery, and the scoped [monitoring identity and External Secrets Operator setup](terraform/monitoring-identity/README.md) remain pending.
 
-### Bamboo evaluation
+### Tutorial runtime and Bamboo
 
-The [Bamboo trial](apps/bamboo/README.md) is pinned to worker 2 with a retained local home directory and 2 GiB request / 4 GiB memory limit. Evaluation H2 is not a production database. License activation and build-agent/GHCR integration remain separate from the independently deployed Bamboo lesson and cards.
-
-### Dual CI learning path
-
-[GitHub Actions](ci/DUAL-CI.md) validates the paired Bamboo/Actions content and publishes the Bamboo topic’s generated manifests in Git. Argo CD applies that release to the existing ConfigMap/BusyBox service. The workflow needs no access to the home LAN or cluster credentials. The Bamboo Specs translation is render-only practice pending licensed access; it is not a second release writer.
+See [RUNTIME.md](RUNTIME.md) for the image and content path. All topics, including Bamboo, use direct Argo source overlays and ConfigMaps, with BusyBox from Docker Hub. The portal uses Docker Hub nginx. The separate unlicensed Bamboo server and special Actions publisher are retired. Paired Bamboo/Actions cards remain teaching content; no CI engine is required to deploy them.

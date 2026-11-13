@@ -91,8 +91,6 @@ This backs up the Ethernet path through the same home router and ISP. The implem
 
 The security mirror advertised WPA packages that returned HTTP 404. Bootstrap used the available signed Bullseye `wpasupplicant` package `2:2.9.0-21+deb11u2`. The preparation playbook accepts `wifi_wpa_package` for an explicit package choice. It normally requests the installed distribution package by name, allowing future security updates through normal package management.
 
-## Bamboo evaluation storage
+## Tutorial deployment
 
-`ansible/bamboo-storage.yml` creates the UID/GID 2005 home directory on worker 2 before Argo applies the [evaluation server](apps/bamboo/README.md). The local volume is retained and has no enforced quota or off-host backup.
-
-The [dual CI lesson](ci/DUAL-CI.md) is released by GitHub Actions and reconciled by Argo CD. Ansible continues to own infrastructure configuration; it is not invoked on each content deployment.
+All tutorial topics, including Bamboo, are reconciled directly by Argo from their source overlays. Ansible owns infrastructure configuration, not content releases. See [RUNTIME.md](RUNTIME.md) for image storage and live inspection. The earlier Bamboo server storage playbook was an evaluation experiment and is retired.

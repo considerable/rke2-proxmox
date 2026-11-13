@@ -13,7 +13,6 @@ done
 helm template monitoring-stack kube-prometheus-stack --repo https://prometheus-community.github.io/helm-charts \
   --version "$chart_version" --namespace monitoring --include-crds \
   --values apps/monitoring/values.yaml >/dev/null
-kubectl kustomize apps/bamboo >/dev/null
 kubectl kustomize apps/headlamp/access >/dev/null
 headlamp_version=$(awk -F '"' '/^[[:space:]]*targetRevision: "[0-9]/ {print $2}' gitops/headlamp.yaml)
 test -n "$headlamp_version"

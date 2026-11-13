@@ -2,6 +2,10 @@
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) for the target layout, [CHANGELOG.md](CHANGELOG.md) for measured hardware, and [ANSIBLE.md](ANSIBLE.md) for guest configuration. Keep those docs and the README consistent with implementation changes.
 
+## Runtime facts: read before answering infrastructure questions
+
+Read [RUNTIME.md](RUNTIME.md). Tutorial workloads run in RKE2 Ubuntu VMs on T410/Proxmox (`pve.lan`), not Mac Docker Desktop. Topics use Docker Hub BusyBox; the portal uses Docker Hub nginx. Lesson/card JSON is deployed through ConfigMaps, not custom GHCR images. Check `gitops/tutorials.yaml`, `apps/tutorials/deck-base/resources.yaml`, and `apps/tutorials/portal/resources.yaml` before answering image/deployment questions. Use the remote kubeconfig to inspect live state; a missing localhost tunnel is not evidence that the cluster is local or absent. Bamboo uses its direct topic overlay, like all other tutorials. The CI examples and optional GHCR scripts are not active publishers.
+
 ## Lab contract
 
 - Use one Dell T410 running Proxmox VE, three Ubuntu x86-64 guests, one RKE2 server with embedded etcd, and two RKE2 agents. Each VM has 4 vCPU. The server has 16 GiB on host NUMA node 0. Each agent has 12 GiB on host NUMA node 1.

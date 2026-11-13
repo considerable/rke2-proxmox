@@ -1,10 +1,12 @@
-# Bamboo and GHCR build preparation
+# Optional Bamboo and GHCR image exercises
+
+**Current deployment:** all tutorials, including Bamboo, follow direct Argo source overlays and ConfigMaps. No custom GHCR topic images or special GitHub Actions publisher are active. See [RUNTIME.md](../RUNTIME.md). The code below is optional practice, not the running deployment.
 
 The current topic pairs each deploy as one independent Argo CD Application: a BusyBox HTTP Deployment, Service and generated ConfigMap. Its `tutorial.json` contains both lessons and flash cards. The nginx portal routes requests to each topic Service. Topic content currently ships through Git/ConfigMaps, not custom images.
 
 `bamboo-build.sh TOPIC` builds an optional linux/amd64 topic image with BuildKit and publishes a commit-SHA tag to `ghcr.io/OWNER/t410-tutorial-TOPIC`. It requires a clean checkout, `GHCR_OWNER`, `BUILDKIT_HOST`, and a private `DOCKER_CONFIG` with package-write credentials. Do not copy the broadly scoped local GitHub CLI credential into the lab. Registry authentication and Git checkout authentication are separate.
 
-The script produces a BuildKit metadata file. Promotion must commit the resulting digest into the topic Deployment and remove that topic's ConfigMap content mount; merely publishing an image does not change an Argo deployment. Existing ConfigMap deployments remain operational until that migration is tested. The [Bamboo trial server](../apps/bamboo/README.md) is managed separately through Argo. License activation, a build agent and automatic Git promotion remain separate setup steps.
+The script produces a BuildKit metadata file. Promotion must commit the resulting digest into the topic Deployment and remove that topic's ConfigMap content mount; merely publishing an image does not change an Argo deployment. Existing ConfigMap deployments remain operational until that migration is tested. The Bamboo server experiment is retired. A licensed Bamboo instance and build agent would be required to execute this optional image exercise.
 
 ## GHCR retention
 

@@ -1,5 +1,8 @@
 # rke2-proxmox
 
+**The tutorial apps run in RKE2 inside Ubuntu VMs on the Dell T410 / Proxmox host (`pve.lan`).** The Mac is the administration machine. Topics use Docker Hub’s `busybox:1.37.0`; the portal uses `nginxinc/nginx-unprivileged:1.28.0-alpine`. Lessons and cards come from Git through ConfigMaps; no custom tutorial images are deployed from GHCR. **Read [RUNTIME.md](RUNTIME.md) for image storage, node placement and verification commands.**
+
+
 A single-host Kubernetes lab on the Dell PowerEdge T410. Proxmox VE runs three Ubuntu VMs connected by a Linux bridge and VirtIO NICs. One RKE2 server provides the control plane and embedded etcd. Two RKE2 agents run workloads. Each VM has **4 vCPU**. The controller has **16 GiB RAM** and each worker has **12 GiB RAM**, for **12 vCPU and 40 GiB** of guest capacity.
 
 The T410 runs Proxmox VE 7.4-3 at `https://192.168.12.168:8006/`. VMs 201–203 are running Ubuntu 24.04 on the SSD-backed `local-lvm` datastore. The legacy k3s cluster was removed before the host installation. The hardware survey found two Intel Xeon X5660 sockets (Westmere-EP), 12 physical cores, 24 Hyper-Thread logical CPUs, and two NUMA nodes with just under 32 GiB usable per node. The design pairs CPU affinity with host NUMA memory policy so guest RAM can reside near the cores that use it. The controller is assigned to NUMA node 0 and both workers to NUMA node 1. Each guest fits within its assigned node’s memory budget. See the changelog for the measured QEMU CPU masks and guest memory residency. [Intel Xeon X5660 specifications](https://www.intel.com/content/www/us/en/products/sku/47921/intel-xeon-processor-x5660-12m-cache-2-80-ghz-6-40-gts-intel-qpi/specifications.html)
@@ -28,6 +31,6 @@ The lab uses one physical host and one control plane, so a T410 outage takes dow
 
 The [Ansible Wi-Fi workflow](ANSIBLE.md#whole-lab-wi-fi-backup) provides tested IPv4 internet backup for the host and all three VMs through the Panda AC600. Ethernet remains preferred.
 
-[Bamboo trial server](apps/bamboo/README.md) is running at its setup wizard; license activation and build-agent integration remain pending. [Bamboo/GHCR scripts](ci/BAMBOO.md) cover image building, digest promotion and conservative package cleanup.
+The unlicensed Bamboo server experiment is retired; Bamboo is a tutorial topic using the standard deployment. [Bamboo/GHCR scripts](ci/BAMBOO.md) cover image building, digest promotion and conservative package cleanup.
 
-[Dual Bamboo/GitHub Actions lab](ci/DUAL-CI.md) translates both pipeline systems and uses GitHub Actions to publish the Bamboo topic release for Argo CD. Both topics include paired Q&A cards.
+[Dual Bamboo/GitHub Actions lab](ci/DUAL-CI.md) compares both pipeline systems. Bamboo deploys directly from its source overlay through Argo, like the other topics. Both topics include paired Q&A cards.
