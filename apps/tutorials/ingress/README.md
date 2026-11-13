@@ -57,3 +57,9 @@ curl --resolve pve.lan:18447:127.0.0.1 --cacert /PRIVATE/PATH/tutorial-ingress.c
 A direct portal Service forward serves only the UI files and cannot load topic APIs. To add a topic, add its overlay, catalog entry, exact ingress mapping and Argo Application. Updating only an existing lesson still rolls only that topic.
 
 References: [Traefik Ingress annotations](https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/ingress/), [default TLS store](https://doc.traefik.io/traefik/reference/routing-configuration/http/tls/tls-certificates/).
+
+## Health reporting and verified behavior
+
+On 2026-11-13 the live endpoint passed certificate-verified HTTPS checks for the UI assets, catalog and all thirteen API routes. Unknown topics and extra API path suffixes returned 404; HTTP returned a 308 redirect. The new static portal rolled out successfully and passed `nginx -t`; direct requests to its `/api/bamboo` returned 404, proving routing is outside nginx. All three Traefik pods and RKE2 nodes were Ready.
+
+The portal Application reports Synced/Healthy. The routing Application reports Synced/Progressing because the existing hostPort/ClusterIP Traefik setup does not publish a LoadBalancer address into Ingress status. Argo's built-in Ingress health check waits for that address. This setup does not suppress that check or invent an external address. Verify the controller readiness and actual HTTPS responses as above; a Synced state alone is not a reachability test. [Argo's explanation](https://argo-cd.readthedocs.io/en/stable/faq/#why-is-my-application-stuck-in-progressing-state).
