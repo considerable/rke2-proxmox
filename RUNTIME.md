@@ -34,6 +34,8 @@ flowchart LR
 
 The Deployment image settings were also verified through the live API on 2026-11-13: thirteen BusyBox topics and one nginx portal. These are the checked-in topology and image settings. Use the commands below to verify live state and resolved image digests; a configured tag alone is not proof of what a currently running pod has cached.
 
+The guest addresses are now static in `ansible/wifi-guests.yml`, so Wi-Fi-only operation does not depend on renewing router DHCP leases. Reserve or exclude `.221–.223` in the router DHCP pool to prevent other clients receiving them; router reservation state has not been verified.
+
 ## How a tutorial is deployed
 
 Every topic, including Bamboo, uses the same path:

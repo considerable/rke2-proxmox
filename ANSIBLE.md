@@ -94,3 +94,5 @@ The security mirror advertised WPA packages that returned HTTP 404. Bootstrap us
 ## Tutorial deployment
 
 All tutorial topics, including Bamboo, are reconciled directly by Argo from their source overlays. Ansible owns infrastructure configuration, not content releases. See [RUNTIME.md](RUNTIME.md) for image storage and live inspection. The earlier Bamboo server storage playbook was an evaluation experiment and is retired.
+
+The Wi-Fi guest playbook now pins the three documented `/24` addresses and DNS server `192.168.12.1` while retaining the Proxmox gateway and automatic rollback. It previously left DHCP enabled; expiry during Wi-Fi-only operation removed guest IPv4 addresses and broke cluster communication. Reserve/exclude `.221–.223` in the router DHCP pool; this repository does not manage those router reservations.
