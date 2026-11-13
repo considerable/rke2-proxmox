@@ -54,6 +54,8 @@
         name: "t410-tutorial-{{ item.item }}.service"
         state: restarted
       loop: "{{ ingress_services.results }}"
+      loop_control:
+        label: "{{ item.item }}"
       when: item.changed
 
     - name: Enable HTTP and HTTPS sockets
@@ -62,3 +64,5 @@
         enabled: true
         state: "{{ 'restarted' if item.changed else 'started' }}"
       loop: "{{ ingress_sockets.results }}"
+      loop_control:
+        label: "{{ item.item }}"

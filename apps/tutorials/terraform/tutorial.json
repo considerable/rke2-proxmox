@@ -4,17 +4,17 @@
   "sections": [
     {
       "title": "01 / Identify what Terraform owns",
-      "body": "The live terraform/lab-secrets root manages five Secrets Manager records in us-west-2. Ansible and AWS CLI consumers read values at runtime. The AWS CLI uploaded each value separately, so Terraform state holds record metadata and ARNs.",
+      "body": "The live terraform/lab-secrets root manages six Secrets Manager records in us-west-2. Ansible and AWS CLI consumers read values at runtime. The AWS CLI uploaded each value separately, so Terraform state holds record metadata and ARNs.",
       "command": "terraform -chdir=terraform/lab-secrets fmt -check\nterraform -chdir=terraform/lab-secrets output -json secret_arns"
     },
     {
       "title": "02 / Read the plan before applying",
-      "body": "Initialize with the existing private state path. A fresh state file does not know about the five existing records. Review the plan before applying. The records have a 30-day recovery window and a prevent_destroy lifecycle guard.",
+      "body": "Initialize with the existing private state path. A fresh state file does not know about the six existing records. Review the plan before applying. The records have a 30-day recovery window and a prevent_destroy lifecycle guard.",
       "command": "terraform -chdir=terraform/lab-secrets init -backend-config=\"path=/path/to/private/terraform.tfstate\"\nterraform -chdir=terraform/lab-secrets plan"
     },
     {
       "title": "03 / Separate identities and secret values",
-      "body": "The five suffixes are idrac, grafana, argocd, pve-exporter, and wifi. The power playbooks already retrieve the iDRAC entry. The separate monitoring IAM root defines a scoped OIDC role for two monitoring secrets. The cluster still uses bootstrap Kubernetes Secrets until that IAM and External Secrets Operator integration is deployed.",
+      "body": "The six suffixes are idrac, grafana, argocd, pve-exporter, wifi, and tutorial-ingress-tls. The last stores the Traefik tutorial certificate and private key, with a runtime Kubernetes Secret copy. The power playbooks already retrieve the iDRAC entry. The separate monitoring IAM root defines a scoped OIDC role for two monitoring secrets. The cluster still uses bootstrap Kubernetes Secrets until that IAM and External Secrets Operator integration is deployed.",
       "command": "aws secretsmanager describe-secret --region us-west-2 --secret-id rke2-proxmox/t410/idrac --query Name"
     },
     {
@@ -27,7 +27,7 @@
     {
       "id": "records",
       "question": "Which Terraform root already manages AWS resources?",
-      "answer": "terraform/lab-secrets manages the five secret records. terraform/monitoring-identity defines the pending monitoring IAM integration."
+      "answer": "terraform/lab-secrets manages the six secret records. terraform/monitoring-identity defines the pending monitoring IAM integration."
     },
     {
       "id": "region",
@@ -36,8 +36,8 @@
     },
     {
       "id": "names",
-      "question": "What are the five secret suffixes?",
-      "answer": "idrac, grafana, argocd, pve-exporter, and wifi."
+      "question": "What are the six secret suffixes?",
+      "answer": "idrac, grafana, argocd, pve-exporter, wifi, and tutorial-ingress-tls."
     },
     {
       "id": "values",

@@ -113,6 +113,8 @@
       ansible.builtin.command:
         argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", apply, --server-side, -f, '-']
         stdin: "{{ {'apiVersion': 'v1', 'kind': 'Secret', 'metadata': {'name': 'tutorial-ingress-tls', 'namespace': 'tutorials'}, 'type': 'kubernetes.io/tls', 'data': {'tls.crt': (canonical_tls.stdout | from_json).certificate_pem | b64encode, 'tls.key': (canonical_tls.stdout | from_json).private_key_pem | b64encode}} | to_json }}"
+      register: runtime_tls_apply
+      changed_when: "'unchanged' not in runtime_tls_apply.stdout"
       no_log: true
 
     - name: Save the public certificate for explicit client verification

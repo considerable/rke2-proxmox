@@ -46,7 +46,7 @@ The failover test verified new IPv4 HTTPS requests from the host and all guests 
 
 Proxmox VE 7.4 is the working bare-metal baseline on this T410. The 7.4-1 ISO installed successfully and the running host reported kernel `5.15.102-1-pve`. Proxmox documents Debian 11.6 and Linux 5.15 as the default release baseline. Intel identifies the Xeon X5660 as Westmere-EP. The evidence for this machine is the successful install and the live KVM, storage, networking, and NUMA checks in the [changelog](CHANGELOG.md). [Proxmox release notes](https://proxmox.com/en/about/company-details/press-releases/proxmox-virtual-environment-7-4) [Intel Xeon X5660 specifications](https://www.intel.com/content/www/us/en/products/sku/47921/intel-xeon-processor-x5660-12m-cache-2-80-ghz-6-40-gts-intel-qpi/specifications.html)
 
-The [native provisioning script](proxmox/provision-pve7-guests.sh) is the current VM path because the BPG provider excludes 7.x. Terraform manages the five AWS secret records. The monitoring IAM root is separate and has yet to be applied. Before adopting a VM provider, validate the installed Proxmox/provider pairing, import or otherwise account for existing VMs, and verify that CPU affinity and host memory policy survive plan and apply. [BPG compatibility](https://github.com/bpg/terraform-provider-proxmox#compatibility)
+The [native provisioning script](proxmox/provision-pve7-guests.sh) is the current VM path because the BPG provider excludes 7.x. Terraform manages the six AWS secret records. The monitoring IAM root is separate and has yet to be applied. Before adopting a VM provider, validate the installed Proxmox/provider pairing, import or otherwise account for existing VMs, and verify that CPU affinity and host memory policy survive plan and apply. [BPG compatibility](https://github.com/bpg/terraform-provider-proxmox#compatibility)
 
 ## CPU and memory placement
 
@@ -83,13 +83,13 @@ Headlamp is defined as a pinned Helm chart plus a dedicated viewer ServiceAccoun
 
 ## Power and workloads
 
-[T410 Lab School](apps/tutorials/README.md) runs as a portal and thirteen independent tutorial services. Argo CD tracks each component as its own Application in the tutorials namespace. The portal uses same-origin proxy routes and keeps study progress in the learner’s browser.
+[T410 Lab School](apps/tutorials/README.md) runs as a portal and thirteen independent tutorial services. Argo CD tracks each component as its own Application in the tutorials namespace. Traefik provides same-origin API routes directly to topic Services; static-only portal nginx serves the UI, which keeps study progress in the learner’s browser.
 
 [Ansible power playbooks](ANSIBLE.md#start-the-lab) retrieve the iDRAC credential from AWS Secrets Manager. Shutdown stops both workers before the controller and uses iDRAC to confirm physical power off. Startup powers on through iDRAC, waits for Proxmox, and starts any lab VMs that autostart missed. The live cold start used Proxmox autostart for all three VMs.
 
 Argo CD and the Grafana/Prometheus stack were bootstrapped with Helm. The exporter scrapes Proxmox with a dedicated read-only token and TLS verification. Grafana displays those metrics through a Mac-only forward. See the [monitoring runbook](apps/monitoring/README.md).
 
-[Terraform manages five AWS secret records](terraform/lab-secrets/README.md), and the AWS CLI manages their values. The power playbooks already read from AWS. The monitoring apps still use their bootstrap Kubernetes Secrets. Monitoring GitOps reconciliation, public OIDC discovery, and the scoped [monitoring identity and External Secrets Operator setup](terraform/monitoring-identity/README.md) remain pending.
+[Terraform manages six AWS secret records](terraform/lab-secrets/README.md), and the AWS CLI manages their values. The power playbooks already read from AWS. The monitoring apps still use their bootstrap Kubernetes Secrets. Monitoring GitOps reconciliation, public OIDC discovery, and the scoped [monitoring identity and External Secrets Operator setup](terraform/monitoring-identity/README.md) remain pending.
 
 ### Tutorial runtime and Bamboo
 
