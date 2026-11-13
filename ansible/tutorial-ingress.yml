@@ -1,0 +1,130 @@
+---
+- name: Bootstrap the AWS-backed Traefik tutorial certificate and GitOps application
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    lab_kubeconfig: "{{ lookup('env', 'KUBECONFIG') }}"
+    expected_lab_api: https://192.168.12.221:6443
+    ingress_secret_id: rke2-proxmox/t410/tutorial-ingress-tls
+    ingress_certificate_file: "{{ lab_kubeconfig | dirname }}/tutorial-ingress.crt"
+  tasks:
+    - name: Require an explicit kubeconfig
+      ansible.builtin.assert:
+        that: lab_kubeconfig | length > 0
+
+    - name: Verify the selected API
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", config, view, --minify, -o, 'jsonpath={.clusters[0].cluster.server}']
+      register: target_api
+      changed_when: false
+      check_mode: false
+      failed_when: target_api.stdout != expected_lab_api
+
+    - name: Check for conflicting default TLS stores
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", get, tlsstores.traefik.io, -A, -o, json]
+      register: tls_stores
+      changed_when: false
+      check_mode: false
+
+    - name: Require this lab to own the only default TLS store
+      ansible.builtin.assert:
+        that: (tls_stores.stdout | from_json)['items'] | selectattr('metadata.name', 'equalto', 'default') | rejectattr('metadata.namespace', 'equalto', 'tutorials') | list | length == 0
+
+    - name: Build the tutorials namespace declaration
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", create, namespace, tutorials, --dry-run=client, -o, json]
+      register: tutorial_namespace
+      changed_when: false
+      check_mode: false
+
+    - name: Ensure the runtime namespace exists
+      when: not ansible_check_mode
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", apply, -f, '-']
+        stdin: "{{ tutorial_namespace.stdout }}"
+      register: namespace_apply
+      changed_when: "'created' in namespace_apply.stdout or 'configured' in namespace_apply.stdout"
+
+    - name: Read the off-host certificate value
+      ansible.builtin.command:
+        argv: [aws, secretsmanager, get-secret-value, --region, us-west-2, --secret-id, "{{ ingress_secret_id }}", --query, SecretString, --output, text]
+      register: ingress_secret
+      check_mode: false
+      changed_when: false
+      failed_when: ingress_secret.rc != 0 and 'ResourceNotFoundException' not in ingress_secret.stderr
+      no_log: true
+
+    - name: Create the certificate once when the Terraform record has no value
+      when: ingress_secret.rc != 0 and not ansible_check_mode
+      block:
+        - name: Create a private temporary directory
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: t410-ingress-
+          register: tls_temp
+
+        - name: Generate the dedicated self-signed lab certificate
+          ansible.builtin.command:
+            argv:
+              - openssl
+              - req
+              - -x509
+              - -newkey
+              - rsa:2048
+              - -nodes
+              - -days
+              - '365'
+              - -subj
+              - /CN=tutorials.t410.lan
+              - -addext
+              - subjectAltName=IP:192.168.12.135,IP:192.168.12.168,DNS:pve.lan,DNS:tutorials.t410.lan
+              - -addext
+              - extendedKeyUsage=serverAuth
+              - -keyout
+              - "{{ tls_temp.path }}/tls.key"
+              - -out
+              - "{{ tls_temp.path }}/tls.crt"
+          no_log: true
+
+        - name: Store the value in AWS without putting keys in Terraform
+          ansible.builtin.command:
+            argv: [aws, secretsmanager, put-secret-value, --region, us-west-2, --secret-id, "{{ ingress_secret_id }}", --secret-string, 'file:///dev/stdin']
+            stdin: "{{ {'certificate_pem': lookup('file', tls_temp.path + '/tls.crt'), 'private_key_pem': lookup('file', tls_temp.path + '/tls.key')} | to_json }}"
+          no_log: true
+      always:
+        - name: Remove temporary private key files
+          ansible.builtin.file:
+            path: "{{ tls_temp.path }}"
+            state: absent
+          when: tls_temp is defined
+
+    - name: Load the canonical AWS certificate
+      when: not ansible_check_mode
+      ansible.builtin.command:
+        argv: [aws, secretsmanager, get-secret-value, --region, us-west-2, --secret-id, "{{ ingress_secret_id }}", --query, SecretString, --output, text]
+      changed_when: false
+      register: canonical_tls
+      no_log: true
+
+    - name: Apply the runtime certificate Secret without logging its data
+      when: not ansible_check_mode
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", apply, --server-side, -f, '-']
+        stdin: "{{ {'apiVersion': 'v1', 'kind': 'Secret', 'metadata': {'name': 'tutorial-ingress-tls', 'namespace': 'tutorials'}, 'type': 'kubernetes.io/tls', 'data': {'tls.crt': (canonical_tls.stdout | from_json).certificate_pem | b64encode, 'tls.key': (canonical_tls.stdout | from_json).private_key_pem | b64encode}} | to_json }}"
+      no_log: true
+
+    - name: Save the public certificate for explicit client verification
+      when: not ansible_check_mode
+      ansible.builtin.copy:
+        dest: "{{ ingress_certificate_file }}"
+        content: "{{ (canonical_tls.stdout | from_json).certificate_pem }}\n"
+        mode: '0644'
+
+    - name: Bootstrap the tutorial project and applications
+      when: not ansible_check_mode
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", apply, -f, "{{ playbook_dir }}/../gitops/tutorials.yaml"]
+      register: tutorial_apply
+      changed_when: "'created' in tutorial_apply.stdout or 'configured' in tutorial_apply.stdout"

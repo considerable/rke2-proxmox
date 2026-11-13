@@ -65,3 +65,5 @@ kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80
 Open Grafana at `http://127.0.0.1:3000`. Use the configured administrator credentials. In Explore, query `up{job="proxmox"}` for `1`, then query `pve_up{job="proxmox"}` for the host and the three guests. Open **Dell T410 / Proxmox**, provisioned from [the dashboard ConfigMap](dashboards/t410.yaml).
 
 The chart starts with one Prometheus replica, a 60-second Proxmox scrape, and short retention. It omits Alertmanager, default dashboard provisioning, and the guest Kubernetes scrape stack. Storage is ephemeral initially. Add persistent storage via the chart values after choosing an RKE2 StorageClass. Host-side Node Exporter with NUMA metrics can be added separately if needed.
+
+The [tutorial Traefik ingress](../tutorials/ingress/README.md) applies to the tutorial collection only. This dashboard keeps the access method described above; it has not been migrated to that ingress.

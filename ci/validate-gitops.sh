@@ -7,7 +7,7 @@ chart_version=$(awk -F '"' '/^[[:space:]]*targetRevision: "[0-9]/ {print $2}' "$
 test -n "$chart_version"
 
 kubectl kustomize apps/monitoring/overlays/t410-pve7 >/dev/null
-for component in portal ansible terraform proxmox rke2 argo-cd helm python3 codex github-actions gitlab-ci jenkins observability bamboo; do
+for component in ingress portal ansible terraform proxmox rke2 argo-cd helm python3 codex github-actions gitlab-ci jenkins observability bamboo; do
   kubectl kustomize "apps/tutorials/$component" >/dev/null
 done
 helm template monitoring-stack kube-prometheus-stack --repo https://prometheus-community.github.io/helm-charts \

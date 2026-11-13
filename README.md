@@ -12,7 +12,7 @@ The 7.4 installer was selected for its Debian 11.6 and Linux 5.15 baseline after
 | Layer | Responsibility | Project status |
 | --- | --- | --- |
 | Proxmox VE | KVM, VM storage, virtual switching, CPU affinity, and host NUMA memory policy | Native `qm` provisioning on Proxmox VE 7.4. See [the host script](proxmox/provision-pve7-guests.sh) |
-| Terraform | Manage off-host AWS secret records and define monitoring IAM | Five Secrets Manager records are live. The monitoring IAM/OIDC configuration awaits deployment |
+| Terraform | Manage off-host AWS secret records and define monitoring IAM | Six Secrets Manager records are live. The monitoring IAM/OIDC configuration awaits deployment |
 | Ansible | Configure Ubuntu and RKE2, and operate lab power | [Guest configuration](ansible/site.yml), [startup](ansible/start-lab.yml), and [shutdown](ansible/shutdown-lab.yml) use separate guest and power inventories |
 
 All three RKE2 nodes returned to Ready after an Ansible-controlled cold start. Both power playbooks fetch the iDRAC login from AWS Secrets Manager. Argo CD and the monitoring stack were installed directly with Helm. The [monitoring runbook](apps/monitoring/README.md) covers the Mac-only dashboard forwards and the remaining GitHub and External Secrets Operator integration.
@@ -34,3 +34,5 @@ The [Ansible Wi-Fi workflow](ANSIBLE.md#whole-lab-wi-fi-backup) provides tested 
 The unlicensed Bamboo server experiment is retired; Bamboo is a tutorial topic using the standard deployment. [Bamboo/GHCR scripts](ci/BAMBOO.md) cover image building, digest promotion and conservative package cleanup.
 
 [Dual Bamboo/GitHub Actions lab](ci/DUAL-CI.md) compares both pipeline systems. Bamboo deploys directly from its source overlay through Argo, like the other topics. Both topics include paired Q&A cards.
+
+Open the tutorials at **https://192.168.12.135/** over Wi-Fi (self-signed lab certificate). [Traefik ingress and Mermaid diagram](apps/tutorials/ingress/README.md) describe HTTPS termination in RKE2, direct topic routing and static-only portal nginx. Proxmox forwards TCP; its management UI remains on port 8006.

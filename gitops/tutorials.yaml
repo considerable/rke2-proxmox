@@ -20,6 +20,12 @@ spec:
       kind: Service
     - group: apps
       kind: Deployment
+    - group: networking.k8s.io
+      kind: Ingress
+    - group: traefik.io
+      kind: Middleware
+    - group: traefik.io
+      kind: TLSStore
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -315,6 +321,28 @@ spec:
     repoURL: git@github.com:considerable/rke2-proxmox.git
     targetRevision: main
     path: apps/tutorials/bamboo
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tutorials
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tutorial-ingress
+  namespace: argocd
+spec:
+  project: t410-tutorials
+  source:
+    repoURL: git@github.com:considerable/rke2-proxmox.git
+    targetRevision: main
+    path: apps/tutorials/ingress
   destination:
     server: https://kubernetes.default.svc
     namespace: tutorials

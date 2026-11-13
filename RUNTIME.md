@@ -43,7 +43,7 @@ Every topic, including Bamboo, uses the same path:
 1. Edit `apps/tutorials/<topic>/tutorial.json`, validate/render, commit and push to `main`.
 2. Its Argo Application reads `apps/tutorials/<topic>` directly and runs Kustomize.
 3. The generated ConfigMap name changes with content, causing that topic Deployment to roll.
-4. The portal proxies `/api/<topic>` to `<topic>-tutorial` in namespace `tutorials`.
+4. Traefik terminates HTTPS and routes `/api/<topic>` directly to `<topic>-tutorial`, rewriting to `/tutorial.json`. Portal nginx serves only UI files.
 
 A tutorial and its cards are **one topic microservice**, not separate lesson and card containers. The portal is a separate microservice. No live Bamboo build server, special Actions publisher or custom image build is required for this model. CI concepts in the lessons are teaching material; do not infer an active pipeline from them. Other lab components have their own deployment methods; this paragraph describes the tutorial collection.
 
@@ -59,8 +59,8 @@ kubectl -n tutorials get deploy -o 'custom-columns=NAME:.metadata.name,IMAGES:.s
 kubectl -n tutorials get pods -o 'custom-columns=NAME:.metadata.name,NODE:.spec.nodeName,IMAGE_ID:.status.containerStatuses[*].imageID'
 kubectl -n argocd get applications
 kubectl -n tutorials get configmaps
-kubectl -n tutorials port-forward svc/tutorial-portal 13080:80
-# Then browse http://127.0.0.1:13080/
+kubectl -n tutorials get ingress,middleware,tlsstore
+# Browse https://192.168.12.135/ using the self-signed certificate trust procedure.
 ```
 
 `127.0.0.1` in a kubeconfig or app URL is a local tunnel endpoint, not proof that the cluster or app runs on the Mac. If it refuses a connection, restore the tunnel or use the appropriate verified LAN path. Proxmox Wi-Fi management has used `192.168.12.135`, wired management `192.168.12.168`; DHCP/link state must be checked rather than assumed.
@@ -73,3 +73,15 @@ sudo /var/lib/rancher/rke2/bin/crictl \
 ```
 
 `docker image ls` on the Mac lists a different runtime and cannot answer what images the T410 RKE2 nodes are running. Proxmox itself hosts the VMs; run the container-runtime command inside the guest, not the Proxmox host.
+
+## Tutorial request path and TLS
+
+```mermaid
+flowchart LR
+    browser[Browser] -->|HTTPS| pve[Proxmox TCP proxy]
+    pve -->|Encrypted TCP| traefik[Traefik in RKE2: TLS termination]
+    traefik -->|HTTP /| portal[Static-only portal nginx]
+    traefik -->|HTTP /api/topic rewritten to /tutorial.json| topic[Topic Service → BusyBox]
+```
+
+See [the ingress runbook](apps/tutorials/ingress/README.md). The default entry is https://192.168.12.135/; HTTP redirects to HTTPS. A self-signed certificate/key is durably stored in AWS and copied into a Kubernetes Secret. Proxmox holds no TLS private key for this endpoint. The earlier portal-only localhost forward does not provide topic APIs after this migration. Headlamp's separate :9443 TLS sidecar path and Proxmox management :8006 remain independent.

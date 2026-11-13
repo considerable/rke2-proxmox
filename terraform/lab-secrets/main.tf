@@ -17,11 +17,12 @@ provider "aws" {
 
 locals {
   secret_descriptions = {
-    "wifi"         = "T410 backup Wi-Fi network credential"
-    "idrac"        = "T410 iDRAC shutdown credential"
-    "grafana"      = "T410 Grafana administrator bootstrap credential"
-    "argocd"       = "T410 Argo CD administrator bootstrap credential"
-    "pve-exporter" = "T410 Proxmox exporter configuration and read-only token"
+    "tutorial-ingress-tls" = "T410 Traefik tutorial HTTPS certificate and private key"
+    "wifi"                 = "T410 backup Wi-Fi network credential"
+    "idrac"                = "T410 iDRAC shutdown credential"
+    "grafana"              = "T410 Grafana administrator bootstrap credential"
+    "argocd"               = "T410 Argo CD administrator bootstrap credential"
+    "pve-exporter"         = "T410 Proxmox exporter configuration and read-only token"
   }
 }
 

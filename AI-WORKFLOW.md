@@ -51,3 +51,5 @@ aws --profile "$AWS_PROFILE" --region "$AWS_REGION" bedrock-runtime converse \
 ```
 
 The CLI call performs inference. A separate client would be needed to give the model filesystem or shell tools. [AWS CLI Converse example](https://docs.aws.amazon.com/bedrock/latest/userguide/getting-started-api-ex-cli.html)
+
+For tutorial access and routing work, read [RUNTIME.md](RUNTIME.md) and [the Traefik ingress runbook](apps/tutorials/ingress/README.md). Keep portal nginx static-only, route topic APIs in Traefik, and fetch TLS values from AWS through the bootstrap. Do not confuse optional image/CI exercises with the deployed ConfigMap architecture.

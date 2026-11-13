@@ -4,6 +4,7 @@ The portal serves thirteen tutorials with ten cards per topic, except Bamboo and
 
 | Argo CD Application | Service | Content |
 | --- | --- | --- |
+| `tutorial-ingress` | Traefik routes | HTTPS, static UI routing and exact topic API paths |
 | `tutorial-portal` | `tutorial-portal` | Catalog, lessons UI, and flash card player |
 | `tutorial-ansible` | `ansible-tutorial` | RKE2 provisioning, convergence, and iDRAC power playbooks |
 | `tutorial-terraform` | `terraform-tutorial` | AWS secret records, state, IAM, and provider boundaries |
@@ -19,28 +20,25 @@ The portal serves thirteen tutorials with ten cards per topic, except Bamboo and
 | `tutorial-jenkins` | `jenkins-tutorial` | Jenkinsfile, agents, stages, and credential boundaries |
 | `tutorial-observability` | `observability-tutorial` | Proxmox metrics, PromQL, Grafana, and troubleshooting |
 
-All services are ClusterIP in the `tutorials` namespace. Each topic serves its own `tutorial.json` and can sync independently. The portal proxies each topic at a fixed same-origin route. A missing topic displays an unavailable message while the other topics remain usable.
+All services are ClusterIP in the `tutorials` namespace. Each topic serves its own `tutorial.json` and can sync independently. Traefik routes each topic at a fixed same-origin `/api/<topic>` path; portal nginx only serves static files. A missing topic displays an unavailable message while the other topics remain usable.
 
 ## Deploy and use
 
 The T410 deployment is live and its Applications sync from the [private project repository](https://github.com/considerable/rke2-proxmox). For a rebuild, use the steps below.
 
 1. Register the private GitHub repository in Argo CD with a read-only SSH deploy key and trusted GitHub SSH host keys.
-2. Apply the [project and fourteen Applications](../../gitops/tutorials.yaml) against the verified T410 RKE2 context. Argo CD then reconciles each component from `main`.
-3. Open a local forward and visit `http://127.0.0.1:13080/`.
+2. Bootstrap the TLS Secret using [the ingress runbook](ingress/README.md), then apply the [project and fifteen Applications](../../gitops/tutorials.yaml) against the verified T410 RKE2 context. Argo CD then reconciles each component from `main`.
+3. Run the Ansible TCP forwarding playbook from the ingress runbook and open https://192.168.12.135/ (Wi-Fi) or the reachable wired address. TLS terminates at Traefik, not Proxmox.
 
-```sh
-kubectl apply -f gitops/tutorials.yaml
-kubectl -n tutorials port-forward svc/tutorial-portal 13080:80
-```
+See [the ingress architecture and Mermaid diagram](ingress/README.md) for rebuild, certificate trust and diagnostic forwarding commands.
 
 ## Maintain a lesson
 
-Edit the topic’s `tutorial.json`. Keep card IDs stable so the browser can retain progress. Push the reviewed change to Git. The topic Application syncs the hashed ConfigMap and rolls its own Deployment. The portal or other decks do not need redeployment for a lesson-only change. To add a topic, add a deck overlay, a portal catalog entry and proxy route, and an Argo CD Application.
+Edit the topic’s `tutorial.json`. Keep card IDs stable so the browser can retain progress. Push the reviewed change to Git. The topic Application syncs the hashed ConfigMap and rolls its own Deployment. The portal or other decks do not need redeployment for a lesson-only change. To add a topic, add a deck overlay, a portal catalog entry and Traefik ingress path, and an Argo CD Application.
 
 ```sh
 sh ci/validate-gitops.sh
-curl -fsS http://127.0.0.1:13080/api/ansible
+curl --cacert /PRIVATE/PATH/tutorial-ingress.crt https://192.168.12.135/api/ansible
 ```
 
 ## References for the Codex and CI/CD decks

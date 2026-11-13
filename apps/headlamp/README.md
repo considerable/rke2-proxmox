@@ -51,3 +51,5 @@ Open a private SSH tunnel through the verified Wi-Fi address to VM 201, for exam
 The certificate and private key are generated beside the private kubeconfig under `headlamp-tls/`. Keep that directory outside Git. To rotate the certificate, regenerate that pair, reapply the bootstrap, and restart the Headlamp Deployment to load it. The Wi-Fi address is a DHCP lease; reserve it or update the certificate names and management inventory when it changes.
 
 After changing `access/nginx.conf`, restart the Headlamp Deployment to reload nginx.
+
+The [tutorial Traefik ingress](../tutorials/ingress/README.md) applies to the tutorial collection only. This dashboard keeps the access method described above; it has not been migrated to that ingress.

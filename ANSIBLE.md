@@ -96,3 +96,7 @@ The security mirror advertised WPA packages that returned HTTP 404. Bootstrap us
 All tutorial topics, including Bamboo, are reconciled directly by Argo from their source overlays. Ansible owns infrastructure configuration, not content releases. See [RUNTIME.md](RUNTIME.md) for image storage and live inspection. The earlier Bamboo server storage playbook was an evaluation experiment and is retired.
 
 The Wi-Fi guest playbook now pins the three documented `/24` addresses and DNS server `192.168.12.1` while retaining the Proxmox gateway and automatic rollback. It previously left DHCP enabled; expiry during Wi-Fi-only operation removed guest IPv4 addresses and broke cluster communication. Reserve/exclude `.221–.223` in the router DHCP pool; this repository does not manage those router reservations.
+
+## Tutorial ingress bootstrap
+
+[ansible/tutorial-ingress.yml](ansible/tutorial-ingress.yml) reads or creates the dedicated certificate value in the Terraform-managed AWS secret record, applies the runtime TLS Secret, saves a public certificate for verification and registers tutorial Argo Applications. It suppresses secret output and removes temporary keys. [ansible/tutorial-ingress-lan.yml](ansible/tutorial-ingress-lan.yml) configures Proxmox native TCP sockets on 80/443 forwarding to Traefik on VM 201; it performs no TLS termination. See [the ingress runbook](apps/tutorials/ingress/README.md). Use an explicit expected API override for private tunnels. Ordinary content deployments still use Argo directly.

@@ -9,7 +9,7 @@
     },
     {
       "title": "02 / Locate the running services",
-      "body": "The Dell T410 runs Proxmox VE, which hosts three Ubuntu RKE2 VMs. In namespace tutorials, each topic has one Deployment and Service. Its tutorial.json contains both the lesson and flash cards. The portal provides the user interface and proxies /api/bamboo to bamboo-tutorial. These services do not run in Docker Desktop on the Mac.",
+      "body": "The Dell T410 runs Proxmox VE, which hosts three Ubuntu RKE2 VMs. In namespace tutorials, each topic has one Deployment and Service. Its tutorial.json contains both the lesson and flash cards. Portal nginx serves the static user interface. Traefik terminates HTTPS and routes /api/bamboo directly to bamboo-tutorial, rewriting the path to /tutorial.json. These services do not run in Docker Desktop on the Mac.",
       "command": "kubectl -n tutorials get deployments,pods,services -o wide"
     },
     {

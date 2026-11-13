@@ -94,3 +94,19 @@ Argo CD and the Grafana/Prometheus stack were bootstrapped with Helm. The export
 ### Tutorial runtime and Bamboo
 
 See [RUNTIME.md](RUNTIME.md) for the image and content path. All topics, including Bamboo, use direct Argo source overlays and ConfigMaps, with BusyBox from Docker Hub. The portal uses Docker Hub nginx. The separate unlicensed Bamboo server and special Actions publisher are retired. Paired Bamboo/Actions cards remain teaching content; no CI engine is required to deploy them.
+
+## Traefik tutorial ingress
+
+```mermaid
+flowchart LR
+    browser[Browser] -->|HTTPS port 443| pve[Proxmox native TCP proxy]
+    pve -->|Encrypted TCP to VM 201 port 443| traefik[Traefik in RKE2: TLS termination]
+    traefik -->|HTTP / and static assets| portal[Portal nginx: HTML / CSS / JS / catalog]
+    traefik -->|"/api/bamboo → /tutorial.json"| bamboo[Bamboo Service → BusyBox topic pod]
+    traefik -->|"/api/ansible → /tutorial.json"| ansible[Ansible Service → BusyBox topic pod]
+    traefik -->|Same mapping for every catalog topic| others[Other topic Services]
+    aws[AWS Secrets Manager] -->|Ansible bootstrap| secret[Kubernetes TLS Secret]
+    secret --> traefik
+```
+
+Proxmox forwards ports 80/443 to VM 201; Traefik terminates TLS and routes static UI requests to nginx and exact API requests directly to topic Services. TLS keys live durably in AWS with an in-cluster runtime Secret. The self-signed certificate requires client trust. See [the ingress runbook](apps/tutorials/ingress/README.md) for default TLSStore scope, the single-target availability limit and rebuild steps. Other dashboards retain their existing access paths.

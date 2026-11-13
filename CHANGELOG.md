@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-13 — Traefik tutorial ingress and static-only portal
+
+Moved all thirteen exact `/api/<topic>` routes to the installed RKE2 Traefik controller, with a path rewrite to `/tutorial.json`. Portal nginx now serves UI files only. Added an independent `tutorial-ingress` Argo Application, HTTP-to-HTTPS redirect, dedicated AWS-backed TLS Secret/default store and Ansible Proxmox TCP 80/443 forwarding. Proxmox passes encrypted bytes; Traefik in RKE2 terminates tutorial TLS. Added Mermaid request-flow diagrams in ARCHITECTURE.md, RUNTIME.md and the ingress runbook. Reviewed all project Markdown; updated current runtime, app, secret, Ansible and AI runbooks and corrected affected lesson text. Historical changelog and legacy k3s material remain historical; monitoring IAM/secrets, Bamboo retirement and paired-CI docs required no routing rewrite beyond existing runtime links.
+
+Verified before deployment: all three nodes Ready; installed Traefik DaemonSet ready on all nodes with host ports 80/443; no existing Ingress/default TLSStore or Proxmox listeners on 80/443. Server-side route validation, manifest rendering, JSON checks, Terraform validation and Ansible syntax checks passed. Reviewed Terraform plan contained exactly one secret record addition; applied it, and Ansible stored/generated the TLS value in AWS and installed the runtime Secret without logging keys. Live route checks follow.
+
 ## 2026-11-13 — Standard Bamboo tutorial deployment and explicit runtime map
 
 Restored `tutorial-bamboo` to the direct `apps/tutorials/bamboo` Argo source overlay, matching the other topics. Removed the special GitHub Actions publisher; retained the paired Bamboo/Actions lesson and fourteen Q&A cards, updated to describe the standard deployment. Added RUNTIME.md and prominent README/AGENTS guidance: the apps run in RKE2 Ubuntu VMs on T410/Proxmox, topic images come from Docker Hub BusyBox, portal nginx comes from Docker Hub, and JSON/assets arrive through ConfigMaps. Optional GHCR scripts are not the live pipeline. Local JSON checks, topic rendering and shell syntax passed. Initial live checks found the recorded IPv4 API unreachable; the recovery and completed checks are recorded below.

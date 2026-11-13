@@ -23,14 +23,7 @@ spec:
       containers:
         - name: portal
           image: nginxinc/nginx-unprivileged:1.28.0-alpine
-          command: ["/bin/sh", "-ec"]
-          args:
-            - |
-              TUTORIAL_DNS="$(awk '/^nameserver / {print $2; exit}' /etc/resolv.conf)"
-              test -n "$TUTORIAL_DNS"
-              export TUTORIAL_DNS
-              envsubst '$TUTORIAL_DNS' < /etc/tutorial/nginx.conf.template > /tmp/nginx.conf
-              exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+          command: ["nginx", "-c", "/etc/tutorial/nginx.conf", "-g", "daemon off;"]
           ports:
             - name: http
               containerPort: 8080

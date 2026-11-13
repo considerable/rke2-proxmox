@@ -12,4 +12,4 @@ configMapGenerator:
       - catalog.json
   - name: tutorial-portal-nginx
     files:
-      - nginx.conf.template
+      - nginx.conf

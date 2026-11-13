@@ -1,0 +1,64 @@
+---
+- name: Forward tutorial HTTP and HTTPS from Proxmox to RKE2 Traefik
+  hosts: proxmox_network
+  gather_facts: false
+  vars:
+    tutorial_ingress_node: 192.168.12.221
+  tasks:
+    - name: Verify the target Proxmox host
+      ansible.builtin.command: hostname
+      changed_when: false
+      register: pve_name
+      failed_when: pve_name.stdout | trim != 'pve'
+
+    - name: Define HTTP and HTTPS listening sockets
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/t410-tutorial-{{ item }}.socket"
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Tutorial {{ item }} TCP entry point
+          [Socket]
+          ListenStream=0.0.0.0:{{ 443 if item == 'https' else 80 }}
+          NoDelay=true
+          [Install]
+          WantedBy=sockets.target
+      loop: [http, https]
+      register: ingress_sockets
+
+    - name: Define TCP forwarding services without TLS termination
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/t410-tutorial-{{ item }}.service"
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Tutorial {{ item }} forwarding to Traefik
+          Requires=t410-tutorial-{{ item }}.socket
+          After=network.target
+          [Service]
+          ExecStart=/lib/systemd/systemd-socket-proxyd {{ tutorial_ingress_node }}:{{ 443 if item == 'https' else 80 }}
+          DynamicUser=yes
+          NoNewPrivileges=yes
+          PrivateTmp=yes
+          ProtectSystem=strict
+          ProtectHome=yes
+      loop: [http, https]
+      register: ingress_services
+
+    - name: Reload systemd definitions
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+
+    - name: Restart changed forwarding services
+      ansible.builtin.systemd_service:
+        name: "t410-tutorial-{{ item.item }}.service"
+        state: restarted
+      loop: "{{ ingress_services.results }}"
+      when: item.changed
+
+    - name: Enable HTTP and HTTPS sockets
+      ansible.builtin.systemd_service:
+        name: "t410-tutorial-{{ item.item }}.socket"
+        enabled: true
+        state: "{{ 'restarted' if item.changed else 'started' }}"
+      loop: "{{ ingress_sockets.results }}"
