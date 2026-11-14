@@ -1,5 +1,19 @@
 # rke2-proxmox
 
+## Access the lab
+
+| App | Ethernet (`.168`, cable/link required) | Wi-Fi (`.135`) |
+| --- | --- | --- |
+| Tutorials and flash cards | [Open tutorials](https://192.168.12.168/) | [Open tutorials](https://192.168.12.135/) |
+| Argo CD | [Open Argo CD](https://192.168.12.168/argocd/) | [Open Argo CD](https://192.168.12.135/argocd/) |
+| Headlamp | [Open Headlamp](https://192.168.12.168:9443/) | [Open Headlamp](https://192.168.12.135:9443/) |
+| Proxmox VE | [Open Proxmox](https://192.168.12.168:8006/) | [Open Proxmox](https://192.168.12.135:8006/) |
+
+Tutorial and Argo access use Traefik HTTPS with a self-signed lab certificate; trust is required on first use. Wi-Fi is the verified path; Ethernet requires an active link. App login/token requirements still apply. Grafana has not yet been exposed on a direct LAN route.
+
+Tutorial API examples: [catalog](https://192.168.12.135/catalog.json), [Bamboo lesson/cards JSON](https://192.168.12.135/api/bamboo), [Ansible lesson/cards JSON](https://192.168.12.135/api/ansible). All catalog topics have `/api/<topic-id>` endpoints on either reachable address. See [Argo access](apps/argocd/README.md) and [tutorial ingress](apps/tutorials/ingress/README.md) for setup and troubleshooting.
+
+
 **The tutorial apps run in RKE2 inside Ubuntu VMs on the Dell T410 / Proxmox host (`pve.lan`).** The Mac is the administration machine. Topics use Docker Hub’s `busybox:1.37.0`; the portal uses `nginxinc/nginx-unprivileged:1.28.0-alpine`. Lessons and cards come from Git through ConfigMaps; no custom tutorial images are deployed from GHCR. **Read [RUNTIME.md](RUNTIME.md) for image storage, node placement and verification commands.**
 
 
@@ -15,7 +29,7 @@ The 7.4 installer was selected for its Debian 11.6 and Linux 5.15 baseline after
 | Terraform | Manage off-host AWS secret records and define monitoring IAM | Six Secrets Manager records are live. The monitoring IAM/OIDC configuration awaits deployment |
 | Ansible | Configure Ubuntu and RKE2, and operate lab power | [Guest configuration](ansible/site.yml), [startup](ansible/start-lab.yml), and [shutdown](ansible/shutdown-lab.yml) use separate guest and power inventories |
 
-All three RKE2 nodes returned to Ready after an Ansible-controlled cold start. Both power playbooks fetch the iDRAC login from AWS Secrets Manager. Argo CD and the monitoring stack were installed directly with Helm. The [monitoring runbook](apps/monitoring/README.md) covers the Mac-only dashboard forwards and the remaining GitHub and External Secrets Operator integration.
+All three RKE2 nodes returned to Ready after an Ansible-controlled cold start. Both power playbooks fetch the iDRAC login from AWS Secrets Manager. Argo CD and the monitoring stack were installed directly with Helm. The [monitoring runbook](apps/monitoring/README.md) covers Grafana access and the remaining GitHub and External Secrets Operator integration.
 
 The lab uses one physical host and one control plane, so a T410 outage takes down the entire cluster. Compute and storage run locally. AWS Secrets Manager is an off-host service billed separately.
 

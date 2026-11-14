@@ -100,3 +100,7 @@ The Wi-Fi guest playbook now pins the three documented `/24` addresses and DNS s
 ## Tutorial ingress bootstrap
 
 [ansible/tutorial-ingress.yml](ansible/tutorial-ingress.yml) reads or creates the dedicated certificate value in the Terraform-managed AWS secret record, applies the runtime TLS Secret, saves a public certificate for verification and registers tutorial Argo Applications. It suppresses secret output and removes temporary keys. [ansible/tutorial-ingress-lan.yml](ansible/tutorial-ingress-lan.yml) configures Proxmox native TCP sockets on 80/443 forwarding to Traefik on VM 201; it performs no TLS termination. See [the ingress runbook](apps/tutorials/ingress/README.md). Use an explicit expected API override for private tunnels. Ordinary content deployments still use Argo directly.
+
+## Argo CD LAN access
+
+`ansible/argocd-lan.yml` configures the existing pinned Argo Helm release for `/argocd` behind Traefik and applies its Ingress. It reuses existing values and the shared AWS-backed TLS store. See [the Argo runbook](apps/argocd/README.md); no browser port-forward is needed.

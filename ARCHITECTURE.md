@@ -110,3 +110,7 @@ flowchart LR
 ```
 
 Proxmox forwards ports 80/443 to VM 201; Traefik terminates TLS and routes static UI requests to nginx and exact API requests directly to topic Services. TLS keys live durably in AWS with an in-cluster runtime Secret. The self-signed certificate requires client trust. See [the ingress runbook](apps/tutorials/ingress/README.md) for default TLSStore scope, the single-target availability limit and rebuild steps. Other dashboards retain their existing access paths.
+
+### Argo CD on the shared HTTPS endpoint
+
+The hostless `/argocd` Prefix route is more specific than the tutorial portal root route. It reaches the existing Argo CD service over HTTP after Traefik terminates TLS. The pinned Helm overlay sets rootpath/basehref to `/argocd`; authentication stays enabled. Ansible owns this bootstrap overlay and route. See [Argo access and Mermaid diagram](apps/argocd/README.md).

@@ -1,0 +1,7 @@
+# Overlay for the existing argocd Helm release, chart 10.16.0.
+# TLS terminates at Traefik; Argo remains ClusterIP and requires login.
+configs:
+  params:
+    server.insecure: true
+    server.rootpath: /argocd
+    server.basehref: /argocd

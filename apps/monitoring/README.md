@@ -6,12 +6,12 @@ The T410 runs Proxmox VE 7.4. Native Proxmox commands create the VMs and Ansible
 
 The live cluster was bootstrapped directly using Argo CD chart `10.16.0` and kube-prometheus-stack chart `89.2.0`. The bootstrap Helm release is named `monitoring`. The **Dell T410 / Proxmox** dashboard reports node and guest status, CPU and memory use, and Proxmox datastore use. Grafana and the exporter use bootstrap Kubernetes Secrets. Their values and the Argo CD bootstrap login are also stored in AWS Secrets Manager. Private bootstrap files still exist on the operator Mac. The GitOps Applications use placeholder Git URLs. No monitoring Applications or External Secrets Operator release are deployed. The tutorial Applications are separate.
 
-| App | Mac-only forward | Service |
+| App | Access | Service |
 | --- | --- | --- |
-| Argo CD | `https://127.0.0.1:18445/` | `argocd/argocd-server:443` |
+| Argo CD | Direct LAN: `https://192.168.12.135/argocd/` | Traefik → `argocd/argocd-server:80` |
 | Grafana T410 dashboard | `http://127.0.0.1:13000/d/t410-proxmox` | `monitoring/monitoring-grafana:80` |
 
-The forwards require a running `kubectl port-forward` process and a private kubeconfig for the RKE2 lab. Argo CD serves its bootstrap certificate. Prometheus storage and Grafana state are ephemeral in the bootstrap.
+The Grafana forward requires a running `kubectl port-forward` process and a private kubeconfig. Argo CD now uses [direct Traefik HTTPS access](../argocd/README.md), with the shared self-signed certificate and no browser tunnel. Prometheus storage and Grafana state are ephemeral in the bootstrap.
 
 ## Prepare the repository and RKE2
 
@@ -66,4 +66,4 @@ Open Grafana at `http://127.0.0.1:3000`. Use the configured administrator creden
 
 The chart starts with one Prometheus replica, a 60-second Proxmox scrape, and short retention. It omits Alertmanager, default dashboard provisioning, and the guest Kubernetes scrape stack. Storage is ephemeral initially. Add persistent storage via the chart values after choosing an RKE2 StorageClass. Host-side Node Exporter with NUMA metrics can be added separately if needed.
 
-The [tutorial Traefik ingress](../tutorials/ingress/README.md) applies to the tutorial collection only. This dashboard keeps the access method described above; it has not been migrated to that ingress.
+The shared [Traefik endpoint](../tutorials/ingress/README.md) serves tutorials and Argo CD. Grafana keeps its existing access method; it has not yet been migrated to a direct LAN route.

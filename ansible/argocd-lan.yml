@@ -1,0 +1,59 @@
+---
+- name: Expose the existing Argo CD server through the shared Traefik HTTPS endpoint
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    lab_kubeconfig: "{{ lookup('env', 'KUBECONFIG') }}"
+    expected_lab_api: https://192.168.12.221:6443
+  tasks:
+    - name: Require an explicit lab kubeconfig
+      ansible.builtin.assert:
+        that: lab_kubeconfig | length > 0
+
+    - name: Verify the selected API
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", config, view, --minify, -o, 'jsonpath={.clusters[0].cluster.server}']
+      check_mode: false
+      changed_when: false
+      register: selected_api
+      failed_when: selected_api.stdout != expected_lab_api
+
+    - name: Require the shared AWS-backed certificate store
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", -n, tutorials, get, tlsstore, default, -o, 'jsonpath={.spec.defaultCertificate.secretName}']
+      check_mode: false
+      changed_when: false
+      register: default_tls
+      failed_when: default_tls.stdout != 'tutorial-ingress-tls'
+
+    - name: Configure subpath and ingress TLS termination on the existing pinned release
+      when: not ansible_check_mode
+      ansible.builtin.command:
+        argv:
+          - helm
+          - --kubeconfig
+          - "{{ lab_kubeconfig }}"
+          - upgrade
+          - argocd
+          - argo-cd
+          - --repo
+          - https://argoproj.github.io/argo-helm
+          - --version
+          - 10.16.0
+          - --namespace
+          - argocd
+          - --reuse-values
+          - --values
+          - "{{ playbook_dir }}/../apps/argocd/values-lan.yaml"
+          - --wait
+          - --timeout
+          - 5m
+      no_log: true
+
+    - name: Apply the declarative Argo CD LAN route
+      when: not ansible_check_mode
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lab_kubeconfig }}", apply, -k, "{{ playbook_dir }}/../apps/argocd/lan"]
+      register: route_apply
+      changed_when: "'unchanged' not in route_apply.stdout"

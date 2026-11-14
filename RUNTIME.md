@@ -85,3 +85,7 @@ flowchart LR
 ```
 
 See [the ingress runbook](apps/tutorials/ingress/README.md). The default entry is https://192.168.12.135/; HTTP redirects to HTTPS. A self-signed certificate/key is durably stored in AWS and copied into a Kubernetes Secret. Proxmox holds no TLS private key for this endpoint. The earlier portal-only localhost forward does not provide topic APIs after this migration. Headlamp's separate :9443 TLS sidecar path and Proxmox management :8006 remain independent.
+
+## Argo CD access
+
+Argo CD is directly available at https://192.168.12.135/argocd/ (Wi-Fi) and https://192.168.12.168/argocd/ (active Ethernet). Traefik terminates HTTPS and sends HTTP to the ClusterIP Argo server with the prefix intact. Browser access does not need a tunnel. See [the Argo runbook](apps/argocd/README.md) and the README access table.

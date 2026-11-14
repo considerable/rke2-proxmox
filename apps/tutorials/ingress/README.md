@@ -14,7 +14,7 @@ flowchart LR
     secret --> traefik
 ```
 
-Use **https://192.168.12.135/** on the Wi-Fi management address, or **https://192.168.12.168/** when Ethernet is reachable. `https://pve.lan/` works when local DNS resolves it to a reachable management address. Proxmox management stays on `:8006`; Headlamp's existing dedicated access stays on `:9443`. This change exposes the tutorial collection only, not other dashboards or the Traefik admin API.
+Use **https://192.168.12.135/** on the Wi-Fi management address, or **https://192.168.12.168/** when Ethernet is reachable. `https://pve.lan/` works when local DNS resolves it to a reachable management address. Proxmox management stays on `:8006`; Headlamp's existing dedicated access stays on `:9443`. The shared endpoint also exposes [Argo CD at /argocd/](../../argocd/README.md). Other dashboards retain their separate access paths; the Traefik admin API is not exposed.
 
 The certificate is self-signed, valid for one year, and covers both management IPs, `pve.lan` and `tutorials.t410.lan`. Browsers initially require explicit trust. Ansible saves its public certificate beside the private kubeconfig for `curl --cacert`. Terraform manages the AWS record `rke2-proxmox/t410/tutorial-ingress-tls`; the AWS CLI stores/retrieves `certificate_pem` and `private_key_pem`. Ansible copies these into `tutorials/tutorial-ingress-tls` with secret output suppressed and removes temporary keys. No private key goes into Git, Proxmox, or Terraform state. The in-cluster Secret is a runtime copy, not the durable source.
 
