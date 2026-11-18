@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tutorials
+namePrefix: azure-devops-
+labels:
+  - pairs:
+      tutorial.t410/topic: azure-devops
+    includeSelectors: true
+resources:
+  - ../deck-base
+configMapGenerator:
+  - name: tutorial-content
+    files:
+      - tutorial.json

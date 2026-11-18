@@ -120,6 +120,18 @@
               }
             },
             {
+              "path": "/api/aws-elastic-beanstalk",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "aws-elastic-beanstalk-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
               "path": "/api/proxmox",
               "pathType": "Exact",
               "backend": {
@@ -245,6 +257,18 @@
               "backend": {
                 "service": {
                   "name": "bamboo-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/api/azure-devops",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "azure-devops-tutorial",
                   "port": {
                     "number": 80
                   }

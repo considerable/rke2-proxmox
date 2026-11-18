@@ -1,0 +1,78 @@
+{
+  "id": "aws-elastic-beanstalk",
+  "title": "AWS CodePipeline to Elastic Beanstalk",
+  "sections": [
+    {
+      "title": "01 / Separate the pipeline from the platform",
+      "body": "Elastic Beanstalk deploys and operates an application environment on AWS. A CodePipeline pipeline can orchestrate delivery to it, but Beanstalk is not the pipeline engine. An Elastic Beanstalk application groups versions; an application version identifies a source bundle; an environment runs one application version on a selected platform.",
+      "command": "aws elasticbeanstalk describe-environments --application-name \"$APP_NAME\" --query 'Environments[].{environment:EnvironmentName,status:Status,health:Health}'"
+    },
+    {
+      "title": "02 / Follow the artifact through delivery",
+      "body": "A common flow is a source action, an optional CodeBuild action for tests and packaging, and an Elastic Beanstalk deploy action. The deploy action consumes one input artifact and names the existing Beanstalk application and environment. CodePipeline coordinates the stages; Beanstalk applies the resulting application version to its environment.",
+      "command": "aws codepipeline get-pipeline-state --name \"$PIPELINE_NAME\" --query 'stageStates[].{stage:stageName,status:latestExecution.status}'"
+    },
+    {
+      "title": "03 / Choose rollout and verification steps",
+      "body": "Use separate development and production environments when you need staged promotion. Select a Beanstalk deployment policy that fits the environment and availability needs; supported policies differ by environment type. Add tests and, when needed, an approval before production. A green pipeline stage is not a substitute for checking Beanstalk environment health.",
+      "command": "aws elasticbeanstalk describe-environments --environment-names \"$ENVIRONMENT_NAME\" --query 'Environments[].{status:Status,health:Health,version:VersionLabel}'"
+    },
+    {
+      "title": "04 / Scope identities and account for resources",
+      "body": "CodePipeline, CodeBuild, Elastic Beanstalk, and the application instances use distinct roles for their respective tasks. Grant each role only the access it needs; keep credentials out of source bundles and logs. Beanstalk environments can create billable resources such as EC2 instances and load balancers, so include cleanup and cost review. This project has no active AWS application pipeline; the T410 tutorials remain GitOps-managed in RKE2 on Proxmox.",
+      "command": "aws codepipeline get-pipeline --name \"$PIPELINE_NAME\" --query 'pipeline.{name:name,roleArn:roleArn}'"
+    }
+  ],
+  "cards": [
+    {
+      "id": "platform",
+      "question": "Is Elastic Beanstalk the pipeline orchestrator?",
+      "answer": "No. Elastic Beanstalk deploys and operates the application environment; CodePipeline can orchestrate the delivery stages."
+    },
+    {
+      "id": "application",
+      "question": "What does an Elastic Beanstalk application group?",
+      "answer": "Application versions and environments for an application."
+    },
+    {
+      "id": "version",
+      "question": "What is an Elastic Beanstalk application version?",
+      "answer": "A versioned source bundle that can be deployed to an environment."
+    },
+    {
+      "id": "environment",
+      "question": "What does an Elastic Beanstalk environment run?",
+      "answer": "One application version on a selected platform and its supporting AWS resources."
+    },
+    {
+      "id": "codebuild",
+      "question": "Is CodeBuild required in every Beanstalk delivery pipeline?",
+      "answer": "No. It is an optional stage for building, testing, or packaging when the source artifact is not already deployable."
+    },
+    {
+      "id": "artifact",
+      "question": "What does the Elastic Beanstalk CodePipeline deploy action consume?",
+      "answer": "One input artifact, which it deploys to the named Beanstalk application and environment."
+    },
+    {
+      "id": "rollout",
+      "question": "Can every Beanstalk environment use every deployment policy?",
+      "answer": "No. Policy support depends on the environment type."
+    },
+    {
+      "id": "health",
+      "question": "Does a successful pipeline stage prove the environment is healthy?",
+      "answer": "No. Check the Beanstalk environment status and health separately."
+    },
+    {
+      "id": "roles",
+      "question": "Should CodePipeline, CodeBuild, and application instances share one broad role?",
+      "answer": "No. Use separate, narrowly scoped roles for each service and task."
+    },
+    {
+      "id": "lab",
+      "question": "Does this repository currently deploy applications through AWS CodePipeline?",
+      "answer": "No. The tutorial is teaching material; the live tutorial services are delivered through GitOps to RKE2 on Proxmox."
+    }
+  ]
+}

@@ -335,6 +335,48 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
+  name: tutorial-aws-elastic-beanstalk
+  namespace: argocd
+spec:
+  project: t410-tutorials
+  source:
+    repoURL: git@github.com:considerable/rke2-proxmox.git
+    targetRevision: main
+    path: apps/tutorials/aws-elastic-beanstalk
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tutorials
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tutorial-azure-devops
+  namespace: argocd
+spec:
+  project: t410-tutorials
+  source:
+    repoURL: git@github.com:considerable/rke2-proxmox.git
+    targetRevision: main
+    path: apps/tutorials/azure-devops
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tutorials
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
   name: tutorial-ingress
   namespace: argocd
 spec:

@@ -12,6 +12,12 @@
     "summary": "Manage off-host AWS secret records and understand the Proxmox provider boundary."
   },
   {
+    "id": "aws-elastic-beanstalk",
+    "title": "AWS CodePipeline to Elastic Beanstalk",
+    "tag": "DEPLOY",
+    "summary": "Trace source artifacts through CodeBuild and CodePipeline into Elastic Beanstalk."
+  },
+  {
     "id": "proxmox",
     "title": "Proxmox",
     "tag": "VIRTUALIZE",
@@ -76,5 +82,11 @@
     "title": "Bamboo ↔ GitHub Actions",
     "tag": "BUILD",
     "summary": "Compare Bamboo and GitHub Actions concepts using the T410 Git-to-Argo deployment."
+  },
+  {
+    "id": "azure-devops",
+    "title": "Azure DevOps Pipelines",
+    "tag": "PIPELINE",
+    "summary": "Learn YAML stages, jobs, agents, artifacts, deployment environments, and service connections."
   }
 ]
