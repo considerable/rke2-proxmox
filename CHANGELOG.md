@@ -2,7 +2,7 @@
 
 ## 2026-11-18 — Reconcile pending tutorial changes
 
-Prepared EC2 Image Builder lesson/cards for the standard BusyBox/ConfigMap deployment, with catalog entry, exact Traefik route and independent Argo Application. Checked all sixteen local topics for matching JSON IDs, unique card IDs, route-to-service targets, Argo paths and rendered overlays. Corrected the pending documentation so the already-live Beanstalk and Azure DevOps topics are not described as waiting for sync. Optional EC2 infrastructure drafts are excluded from this tutorial commit and are not applied. Live deployment verification follows.
+Prepared EC2 Image Builder lesson/cards for the standard BusyBox/ConfigMap deployment, with catalog entry, exact Traefik route and independent Argo Application. Checked all sixteen local topics for matching JSON IDs, unique card IDs, route-to-service targets, Argo paths and rendered overlays. Corrected the pending documentation so the already-live Beanstalk and Azure DevOps topics are not described as waiting for sync. Optional EC2 infrastructure drafts are excluded from this tutorial commit and are not applied. Published tutorial commit `83f8fc4`, registered the new Argo Application and verified EC2 Image Builder and portal Synced/Healthy. Certificate-verified HTTPS returned an exact match to the sixteen-topic local catalog and correct JSON IDs for all sixteen APIs; Image Builder returned four sections and ten cards. Removed stale thirteen-topic UI labels found in peer review. Ingress retains its documented address-based Progressing status. The temporary administrative connection was closed after verification.
 
 ## 2026-11-17 — Added AWS Beanstalk and Azure DevOps pipeline tutorials
 
@@ -10,7 +10,7 @@ Added independent AWS CodePipeline-to-Elastic-Beanstalk and Azure DevOps Pipelin
 
 ## 2026-11-17 — Added EC2 Image Builder tutorial
 
-Added a four-section lesson and ten flash cards covering Image Builder recipes, components, build infrastructure, testing, distribution, and safe operations. Registered the topic as its own Kustomize overlay, portal catalog entry, exact Traefik API route, Argo CD Application, and GitOps render check. Updated current topic counts, access examples, and AWS documentation links. Local JSON validation, GitOps rendering, and whitespace checks passed. The new route has not been applied to the live cluster; the T410 continues to host tutorials in RKE2 on Proxmox and does not build EC2 AMIs.
+Added a four-section lesson and ten flash cards covering Image Builder recipes, components, build infrastructure, testing, distribution, and safe operations. Registered the topic as its own Kustomize overlay, portal catalog entry, exact Traefik API route, Argo CD Application, and GitOps render check. Updated current topic counts, access examples, and AWS documentation links. Local JSON validation, GitOps rendering, and whitespace checks passed. The new route was subsequently deployed and verified on 2026-11-18; the T410 continues to host tutorials in RKE2 on Proxmox and does not build EC2 AMIs.
 
 ## 2026-11-13 — Argo CD direct HTTPS access
 
