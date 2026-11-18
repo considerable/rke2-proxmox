@@ -32,7 +32,7 @@ flowchart LR
 | Image cache | Each Ubuntu RKE2 node's containerd storage under `/var/lib/rancher/rke2/agent/containerd/`; not a directory of ordinary Docker image files |
 | Custom images in GHCR | None used by the tutorial manifests. `ci/deck.Dockerfile`, build/promotion helpers and cleaner are optional exercises, not the active deployment pipeline |
 
-The Deployment image settings were also verified through the live API on 2026-11-13: thirteen BusyBox topics and one nginx portal. These are the checked-in topology and image settings. Use the commands below to verify live state and resolved image digests; a configured tag alone is not proof of what a currently running pod has cached.
+Live checks on 2026-11-18 confirmed that the portal catalog lists 15 topics, including AWS CodePipeline/Elastic Beanstalk and Azure DevOps. Their Argo Applications are Synced/Healthy, and each `/api/<topic>` endpoint returns four lessons and ten cards. EC2 Image Builder is not deployed; the live catalog does not list it. The table above describes checked-in image and content sources. Use the commands below to verify live state and resolved image digests; a configured tag alone is not proof of what a currently running pod has cached.
 
 The guest addresses are now static in `ansible/wifi-guests.yml`, so Wi-Fi-only operation does not depend on renewing router DHCP leases. Reserve or exclude `.221–.223` in the router DHCP pool to prevent other clients receiving them; router reservation state has not been verified.
 
