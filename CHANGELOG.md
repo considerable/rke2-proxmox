@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-18 — Grouped two-level tutorial navigation
+
+Added catalog group metadata and generated six collapsible sidebar categories: IaC (4 topics), Infrastructure (2), CI/CD (7), AI/SI (1), Languages (1), and Observability (1). Removed the outer Tutorials wrapper and always-expanded section styling, preserving all lesson URLs and card IDs. Updated the portal authoring guide and source bundle. All sixteen topics appear exactly once; strict Zensical build, source/card/route validation and peer review passed. Live navigation verification follows.
+
 ## 2026-11-18 — Zensical portal and Markdown tutorials
 
 Replaced the handwritten lesson renderer with a Zensical 0.1.2 static site, using the official digest-pinned builder image as a bounded init container and the existing unprivileged nginx image for serving. Converted all sixteen lessons into canonical tutorial.md files with topic-specific Mermaid visualizations; separated question/answer data into cards.json while preserving card IDs and the existing browser-storage key. Added integrated card practice, navigation/search, raw Markdown routes and generated-source drift checks. Mermaid 12.3.0 is checksum-verified during build and self-hosted for browser rendering. No custom image publishing or additional cloud infrastructure is introduced.

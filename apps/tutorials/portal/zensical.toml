@@ -13,7 +13,7 @@ extra_javascript = ["assets/flashcards.js"]
 [project.theme]
 custom_dir = "overrides"
 font = false
-features = ["navigation.sections", "navigation.top", "content.code.copy", "search.highlight"]
+features = ["navigation.top", "content.code.copy", "search.highlight"]
 
 [project.markdown_extensions]
 attr_list = {}

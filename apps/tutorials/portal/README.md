@@ -23,7 +23,7 @@ flowchart LR
 
 - `apps/tutorials/<topic>/tutorial.md`: the authored lesson, at least one Mermaid fence, and its card-widget placeholder.
 - `apps/tutorials/<topic>/cards.json`: topic ID/title and question/answer cards. Keep card IDs stable to preserve progress.
-- `catalog.json`: navigation metadata for every topic.
+- `catalog.json`: navigation metadata for every topic, including its `group`. The sidebar has two levels: collapsible groups (IaC, Infrastructure, CI/CD, AI/SI, Languages, Observability) and topic links. There is no extra Tutorials nesting level. Assign one of these groups when adding a topic; the generator rejects unknown/missing groups.
 - `zensical.toml`, `index.md`, `assets/`, `overrides/`: site configuration, homepage and custom card UI.
 - `site-source.json`: **generated**, deterministic build input for GitOps. Do not edit it manually.
 

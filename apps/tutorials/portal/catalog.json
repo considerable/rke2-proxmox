@@ -3,96 +3,112 @@
     "id": "ansible",
     "title": "Ansible",
     "tag": "CONFIGURE",
-    "summary": "Bring Ubuntu guests into RKE2 and operate the T410 safely."
+    "summary": "Bring Ubuntu guests into RKE2 and operate the T410 safely.",
+    "group": "IaC"
   },
   {
     "id": "terraform",
     "title": "Terraform",
     "tag": "DECLARE",
-    "summary": "Manage off-host AWS secret records and understand the Proxmox provider boundary."
+    "summary": "Manage off-host AWS secret records and understand the Proxmox provider boundary.",
+    "group": "IaC"
   },
   {
     "id": "ec2-image-builder",
     "title": "EC2 Image Builder",
     "tag": "IMAGE",
-    "summary": "Build, test, and distribute AMIs with recipes, components, and pipelines."
+    "summary": "Build, test, and distribute AMIs with recipes, components, and pipelines.",
+    "group": "IaC"
   },
   {
     "id": "aws-elastic-beanstalk",
     "title": "AWS CodePipeline to Elastic Beanstalk",
     "tag": "DEPLOY",
-    "summary": "Trace source artifacts through CodeBuild and CodePipeline into Elastic Beanstalk."
+    "summary": "Trace source artifacts through CodeBuild and CodePipeline into Elastic Beanstalk.",
+    "group": "CI/CD"
   },
   {
     "id": "proxmox",
     "title": "Proxmox",
     "tag": "VIRTUALIZE",
-    "summary": "Trace the SSD, network bridge, and NUMA placement on the Westmere-EP host."
+    "summary": "Trace the SSD, network bridge, and NUMA placement on the Westmere-EP host.",
+    "group": "Infrastructure"
   },
   {
     "id": "rke2",
     "title": "RKE2",
     "tag": "ORCHESTRATE",
-    "summary": "Follow the controller, agents, networking, and cold-start readiness."
+    "summary": "Follow the controller, agents, networking, and cold-start readiness.",
+    "group": "Infrastructure"
   },
   {
     "id": "argo-cd",
     "title": "Argo CD",
     "tag": "RECONCILE",
-    "summary": "Learn how the private Git repo drives independent deployments."
+    "summary": "Learn how the private Git repo drives independent deployments.",
+    "group": "CI/CD"
   },
   {
     "id": "helm",
     "title": "Helm",
     "tag": "PACKAGE",
-    "summary": "Render charts, inspect releases, and plan ownership changes."
+    "summary": "Render charts, inspect releases, and plan ownership changes.",
+    "group": "IaC"
   },
   {
     "id": "python3",
     "title": "Python 3",
     "tag": "AUTOMATE",
-    "summary": "Read deck data and inspect lab status using the standard library."
+    "summary": "Read deck data and inspect lab status using the standard library.",
+    "group": "Languages"
   },
   {
     "id": "codex",
     "title": "Codex",
     "tag": "COLLABORATE",
-    "summary": "Make focused changes, review diffs, and verify safely."
+    "summary": "Make focused changes, review diffs, and verify safely.",
+    "group": "AI/SI"
   },
   {
     "id": "github-actions",
     "title": "GitHub Actions ↔ Bamboo",
     "tag": "VALIDATE",
-    "summary": "Compare Bamboo and GitHub Actions concepts using the T410 Git-to-Argo deployment."
+    "summary": "Compare Bamboo and GitHub Actions concepts using the T410 Git-to-Argo deployment.",
+    "group": "CI/CD"
   },
   {
     "id": "gitlab-ci",
     "title": "GitLab CI/CD",
     "tag": "PIPELINE",
-    "summary": "Run the same manifest check on a GitLab runner."
+    "summary": "Run the same manifest check on a GitLab runner.",
+    "group": "CI/CD"
   },
   {
     "id": "jenkins",
     "title": "Jenkins",
     "tag": "BUILD",
-    "summary": "Read a Jenkinsfile and separate build checks from deployment."
+    "summary": "Read a Jenkinsfile and separate build checks from deployment.",
+    "group": "CI/CD"
   },
   {
     "id": "observability",
     "title": "Observability",
     "tag": "MEASURE",
-    "summary": "Follow T410 metrics through the exporter, Prometheus, and Grafana."
+    "summary": "Follow T410 metrics through the exporter, Prometheus, and Grafana.",
+    "group": "Observability"
   },
   {
     "id": "bamboo",
     "title": "Bamboo ↔ GitHub Actions",
     "tag": "BUILD",
-    "summary": "Compare Bamboo and GitHub Actions concepts using the T410 Git-to-Argo deployment."
+    "summary": "Compare Bamboo and GitHub Actions concepts using the T410 Git-to-Argo deployment.",
+    "group": "CI/CD"
   },
   {
     "id": "azure-devops",
     "title": "Azure DevOps Pipelines",
     "tag": "PIPELINE",
-    "summary": "Learn YAML stages, jobs, agents, artifacts, deployment environments, and service connections."
+    "summary": "Learn YAML stages, jobs, agents, artifacts, deployment environments, and service connections.",
+    "group": "CI/CD"
   }
 ]

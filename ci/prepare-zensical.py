@@ -10,7 +10,14 @@ PORTAL = ROOT / 'apps/tutorials/portal'
 
 def bundle():
     catalog = json.loads((PORTAL / 'catalog.json').read_text())
-    nav = [{'Home': 'index.md'}, {'Tutorials': [{v['title']: 'tutorials/' + v['id'] + '.md'} for v in catalog]}]
+    group_order = ['IaC', 'Infrastructure', 'CI/CD', 'AI/SI', 'Languages', 'Observability']
+    if any(v.get('group') not in group_order for v in catalog):
+        raise ValueError('Every topic must have a supported navigation group')
+    nav = [{'Home': 'index.md'}]
+    for group in group_order:
+        topics = [{v['title']: 'tutorials/' + v['id'] + '.md'} for v in catalog if v['group'] == group]
+        if topics:
+            nav.append({group: topics})
     config = (PORTAL / 'zensical.toml').read_text()
     config = config.replace('# Navigation is generated from catalog.json by ci/prepare-zensical.py.',
                             'nav = ' + toml_nav(nav))
