@@ -1,0 +1,78 @@
+{
+  "id": "proxmox",
+  "title": "Proxmox 7.4 on Westmere-EP",
+  "cards": [
+    {
+      "id": "cpu",
+      "question": "What are the physical and logical CPU counts?",
+      "answer": "Two six-core Xeon X5660 processors provide 12 physical cores and 24 Hyper-Thread logical CPUs."
+    },
+    {
+      "id": "generation",
+      "question": "What is Intel’s name for the Xeon X5660 generation?",
+      "answer": "Westmere-EP. Nehalem was the preceding generation."
+    },
+    {
+      "id": "kernel",
+      "question": "What installed Proxmox and kernel versions were verified?",
+      "answer": "Proxmox VE manager 7.4-3 on kernel 5.15.102-1-pve. The installer was 7.4-1."
+    },
+    {
+      "id": "media",
+      "question": "Did the Proxmox 9.2 installer prove the CPU was unsupported?",
+      "answer": "No. The installer showed USB I/O and SquashFS read errors. The verified working baseline is 7.4."
+    },
+    {
+      "id": "storage",
+      "question": "Where are the VM disks and the pre-install backup?",
+      "answer": "The VM disks are on SSD-backed local-lvm. The separate HDD holds the curated pre-install backup."
+    },
+    {
+      "id": "bridge",
+      "question": "What does vmbr0 connect?",
+      "answer": "The VirtIO VM NICs and the physical uplink eno1. Proxmox’s management IP also sits on the bridge."
+    },
+    {
+      "id": "numa",
+      "question": "How much fixed guest RAM is on each host NUMA node?",
+      "answer": "Node 0 backs the 16 GiB controller. Node 1 backs two 12 GiB workers, for 24 GiB on that node."
+    },
+    {
+      "id": "siblings",
+      "question": "How many physical cores does each worker’s four-CPU mask use?",
+      "answer": "Two physical cores, with both Hyper-Thread siblings from each."
+    },
+    {
+      "id": "verify",
+      "question": "What checks distinguish vCPU affinity from memory locality?",
+      "answer": "Inspect Cpus_allowed_list for the individual KVM vCPU threads and check the bind policy and resident page counts in the QEMU process’s numa_maps."
+    },
+    {
+      "id": "failure",
+      "question": "What happens if the T410 goes down?",
+      "answer": "All three guests and the workloads on them go down because they share one physical host."
+    }
+  ],
+  "sections": [
+    {
+      "title": "01 / Establish what worked",
+      "body": "The Dell PowerEdge T410 has two six-core Intel Xeon X5660 Westmere-EP processors with Hyper-Threading. Linux sees 12 physical cores and 24 logical CPUs. The Proxmox VE 7.4-1 ISO installed and the host reported 7.4-3 with kernel 5.15.102-1-pve. The release baseline is Debian 11.6 and Linux 5.15. The newer installer showed USB read errors, so its CPU compatibility remains untested. Proxmox VE 7 is past vendor support.",
+      "command": "pveversion\nlscpu\ncat /sys/devices/system/node/node*/cpulist"
+    },
+    {
+      "title": "02 / Trace storage and the bridge",
+      "body": "Proxmox is installed on the SSD. The three thin-provisioned 64 GiB VM disks use local-lvm on that same SSD. The separate HDD held the curated pre-install backup. VirtIO NICs attach to vmbr0, which bridges to eno1 and carries Proxmox management at 192.168.12.168. RKE2 provides pod networking inside the guests.",
+      "command": "pvesm status\npvs --noheadings -o pv_name,vg_name\nbridge link show master vmbr0"
+    },
+    {
+      "title": "03 / Read the NUMA layout",
+      "body": "The controller uses 4 vCPU and 16 GiB on host node 0 with mask 0,2,4,6. Worker 202 uses 4 vCPU and 12 GiB on node 1 with mask 1,3,13,15. Worker 203 uses 4 vCPU and 12 GiB on node 1 with mask 5,7,17,19. Each worker uses both siblings of two physical cores. Guest RAM binding uses policy=bind.",
+      "command": "qm config 201\nqm config 202\nqm config 203"
+    },
+    {
+      "title": "04 / Verify and recover",
+      "body": "Inspect every KVM vCPU thread and the bound guest-memory mapping. A CPU mask limits eligible CPUs without reserving them for exclusive use. Some QEMU I/O workers use a wider socket mask. Memory samples showed resident pages on the intended nodes. This is a single-host lab with one control-plane VM, so a host outage affects the whole cluster.",
+      "command": "pid=$(cat /run/qemu-server/201.pid)\ngrep Cpus_allowed_list /proc/\"$pid\"/task/*/status\ngrep \"bind:0\" /proc/\"$pid\"/numa_maps"
+    }
+  ]
+}

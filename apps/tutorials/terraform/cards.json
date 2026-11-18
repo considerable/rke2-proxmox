@@ -1,0 +1,78 @@
+{
+  "id": "terraform",
+  "title": "Terraform and the off-host AWS boundary",
+  "cards": [
+    {
+      "id": "records",
+      "question": "Which Terraform root already manages AWS resources?",
+      "answer": "terraform/lab-secrets manages the six secret records. terraform/monitoring-identity defines the pending monitoring IAM integration."
+    },
+    {
+      "id": "region",
+      "question": "What region and prefix contain the records?",
+      "answer": "us-west-2 and rke2-proxmox/t410/."
+    },
+    {
+      "id": "names",
+      "question": "What are the six secret suffixes?",
+      "answer": "idrac, grafana, argocd, pve-exporter, wifi, and tutorial-ingress-tls."
+    },
+    {
+      "id": "values",
+      "question": "Which tool wrote the secret payloads?",
+      "answer": "The AWS CLI. Terraform manages the records without secret-version resources."
+    },
+    {
+      "id": "state",
+      "question": "Why keep the Terraform state off the T410 and outside Git?",
+      "answer": "It tracks resource ownership across lab reinstalls and contains infrastructure metadata. Losing it requires recovering state or importing the existing resources."
+    },
+    {
+      "id": "plan",
+      "question": "What should you inspect before applying?",
+      "answer": "The planned creates, updates, and deletes, along with the account, region, and state path."
+    },
+    {
+      "id": "scope",
+      "question": "What may the future monitoring role read?",
+      "answer": "Only the Grafana and exporter secret ARNs. The iDRAC credential is for power automation."
+    },
+    {
+      "id": "provider",
+      "question": "Why are the Proxmox 7.4 VMs provisioned with qm?",
+      "answer": "The current BPG provider excludes Proxmox VE 7.x. The native CLI supports the needed VM and NUMA settings."
+    },
+    {
+      "id": "protect",
+      "question": "What does prevent_destroy do?",
+      "answer": "It blocks a plan that destroys a managed secret while the lifecycle rule is in configuration. AWS recovery is a separate mechanism."
+    },
+    {
+      "id": "gitops",
+      "question": "Does a stored AWS secret mean Grafana already reads it?",
+      "answer": "No. The live Grafana deployment still uses its bootstrap Kubernetes Secret. OIDC and External Secrets Operator are pending."
+    }
+  ],
+  "sections": [
+    {
+      "title": "01 / Identify what Terraform owns",
+      "body": "The live terraform/lab-secrets root manages six Secrets Manager records in us-west-2. Ansible and AWS CLI consumers read values at runtime. The AWS CLI uploaded each value separately, so Terraform state holds record metadata and ARNs.",
+      "command": "terraform -chdir=terraform/lab-secrets fmt -check\nterraform -chdir=terraform/lab-secrets output -json secret_arns"
+    },
+    {
+      "title": "02 / Read the plan before applying",
+      "body": "Initialize with the existing private state path. A fresh state file does not know about the six existing records. Review the plan before applying. The records have a 30-day recovery window and a prevent_destroy lifecycle guard.",
+      "command": "terraform -chdir=terraform/lab-secrets init -backend-config=\"path=/path/to/private/terraform.tfstate\"\nterraform -chdir=terraform/lab-secrets plan"
+    },
+    {
+      "title": "03 / Separate identities and secret values",
+      "body": "The six suffixes are idrac, grafana, argocd, pve-exporter, wifi, and tutorial-ingress-tls. The last stores the Traefik tutorial certificate and private key, with a runtime Kubernetes Secret copy. The power playbooks already retrieve the iDRAC entry. The separate monitoring IAM root defines a scoped OIDC role for two monitoring secrets. The cluster still uses bootstrap Kubernetes Secrets until that IAM and External Secrets Operator integration is deployed.",
+      "command": "aws secretsmanager describe-secret --region us-west-2 --secret-id rke2-proxmox/t410/idrac --query Name"
+    },
+    {
+      "title": "04 / Respect the Proxmox provider boundary",
+      "body": "The BPG provider excludes Proxmox VE 7.x. This T410 currently uses native qm for guest provisioning. A future provider migration needs a supported host version, a plan for the existing VM IDs, and proof that CPU affinity and host NUMA policy survive changes.",
+      "command": "pveversion\nqm config 201"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "id": "python3",
+  "title": "Python 3 for lab inspection",
+  "cards": [
+    {
+      "id": "version",
+      "question": "How do you check which Python 3 interpreter is running?",
+      "answer": "Run python3 --version."
+    },
+    {
+      "id": "tool",
+      "question": "How can Python validate a local JSON document?",
+      "answer": "Run python3 -m json.tool followed by the file path. Invalid JSON produces an error."
+    },
+    {
+      "id": "stdin",
+      "question": "What does json.load(sys.stdin) do?",
+      "answer": "It parses a JSON document from the program’s standard input."
+    },
+    {
+      "id": "loads",
+      "question": "How does json.loads differ from json.load?",
+      "answer": "loads parses a string or bytes. load reads from a file-like object."
+    },
+    {
+      "id": "path",
+      "question": "What is pathlib.Path useful for here?",
+      "answer": "It represents a file path and can read a flash-card JSON file with read_text()."
+    },
+    {
+      "id": "items",
+      "question": "Where are the entries in kubectl get nodes -o json?",
+      "answer": "In the top-level items list."
+    },
+    {
+      "id": "name",
+      "question": "How do you read a resource name from a parsed object?",
+      "answer": "Use item[\"metadata\"][\"name\"]."
+    },
+    {
+      "id": "get",
+      "question": "Why use dict.get for Application status?",
+      "answer": "The status can be missing during startup. A default avoids KeyError."
+    },
+    {
+      "id": "ids",
+      "question": "Why keep a flash card’s ID stable?",
+      "answer": "The browser uses it to associate saved progress with that card."
+    },
+    {
+      "id": "access",
+      "question": "Does parsing kubectl JSON grant Kubernetes access?",
+      "answer": "No. kubectl still uses the active kubeconfig identity and its permissions."
+    }
+  ],
+  "sections": [
+    {
+      "title": "01 / Start with the interpreter and the standard library",
+      "body": "Run these examples on the Mac or another operator machine with Python 3 and the appropriate lab access. The portal uses browser JavaScript. Python is useful here for reading manifests and command output without adding an application dependency.",
+      "command": "python3 --version\npython3 -m json.tool apps/tutorials/python3/tutorial.json"
+    },
+    {
+      "title": "02 / Parse Kubernetes JSON",
+      "body": "kubectl can emit JSON. Python’s json.load reads it from stdin. Loop through items and print the metadata name. Confirm the kubeconfig context before querying the lab.",
+      "command": "kubectl config current-context\nkubectl get nodes -o json | python3 -c 'import json, sys; print(\"\\n\".join(n[\"metadata\"][\"name\"] for n in json.load(sys.stdin)[\"items\"]))'"
+    },
+    {
+      "title": "03 / Filter Argo CD application health",
+      "body": "Use dict.get for optional status fields. An Application can exist before Argo CD has filled in its health status. This example prints only names whose health status is Healthy.",
+      "command": "kubectl -n argocd get applications -o json | python3 -c 'import json, sys; [print(a[\"metadata\"][\"name\"]) for a in json.load(sys.stdin)[\"items\"] if a.get(\"status\", {}).get(\"health\", {}).get(\"status\") == \"Healthy\"]'"
+    },
+    {
+      "title": "04 / Inspect a deck without a cluster",
+      "body": "pathlib reads local files and json.loads parses their contents. Inspect the card count before committing. Keep identifiers stable and avoid pulling credential values into examples or logs.",
+      "command": "python3 -c 'import json; from pathlib import Path; d = json.loads(Path(\"apps/tutorials/rke2/tutorial.json\").read_text()); print(d[\"title\"], len(d[\"cards\"]))'"
+    }
+  ]
+}

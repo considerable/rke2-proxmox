@@ -1,0 +1,103 @@
+{
+  "id": "bamboo",
+  "title": "Bamboo ↔ GitHub Actions on the T410",
+  "cards": [
+    {
+      "id": "pipeline",
+      "question": "What is a Bamboo plan called in GitHub Actions?",
+      "answer": "Bamboo: a plan defines the build pipeline. GitHub Actions: a workflow defines the automation in .github/workflows/*.yml."
+    },
+    {
+      "id": "agent",
+      "question": "Where does a Bamboo task or GitHub Actions step run?",
+      "answer": "Bamboo: an agent executes tasks in a job. GitHub Actions: a runner executes steps in a job; this workflow uses ubuntu-24.04."
+    },
+    {
+      "id": "stage",
+      "question": "How do you translate Bamboo stages to GitHub Actions?",
+      "answer": "Bamboo: stages group jobs in sequence, with jobs in a stage able to run in parallel. GitHub Actions: use jobs and needs dependencies; there is no direct stage keyword."
+    },
+    {
+      "id": "task",
+      "question": "How can either CI engine render this topic?",
+      "answer": "Bamboo: a script task can call sh ci/render-tutorial.sh bamboo. GitHub Actions: a run step could call the same command. It writes a local artifact and does not deploy."
+    },
+    {
+      "id": "specs",
+      "question": "Which pipeline definitions are active for this topic?",
+      "answer": "Bamboo: bamboo-specs/bamboo.yaml is an unexecuted teaching example. GitHub Actions: the special tutorial release workflow was removed. Argo reads apps/tutorials/bamboo directly."
+    },
+    {
+      "id": "artifact",
+      "question": "What could the two systems archive for practice?",
+      "answer": "Bamboo: the Specs example archives rendered manifests from dist/bamboo. GitHub Actions: an artifact step could archive the same output. Live topic content is stored in Git and mounted as ConfigMaps."
+    },
+    {
+      "id": "trigger",
+      "question": "What starts the live tutorial deployment?",
+      "answer": "Bamboo: no plan trigger is used. GitHub Actions: no special release workflow is used. A push to main changes desired state, which Argo CD reconciles directly for each topic."
+    },
+    {
+      "id": "failure",
+      "question": "What does a failing validation task mean?",
+      "answer": "Bamboo: a nonzero script task fails its job. GitHub Actions: a nonzero run step fails its job. Local validation must pass before pushing; Argo independently reconciles the committed manifests."
+    },
+    {
+      "id": "credentials",
+      "question": "Are either CI engine’s credentials needed by this topic?",
+      "answer": "Bamboo: no license or server credential is required to serve the lesson/cards. GitHub Actions: no job token is needed for the topic release. Argo uses its existing Git read credential and cluster access."
+    },
+    {
+      "id": "deploy",
+      "question": "Which engine deploys these services now?",
+      "answer": "Bamboo: no live deployment plan. GitHub Actions: no special deployment job. Argo CD watches each topic overlay on main and applies it inside RKE2 on T410."
+    },
+    {
+      "id": "images",
+      "question": "Where do images and lesson content come from?",
+      "answer": "Bamboo: its card/Markdown source service uses the same Docker Hub BusyBox image as other topics. GitHub Actions: its source service does too. Markdown lessons are built into the Zensical portal, and card JSON comes from ConfigMaps; no custom GHCR image is deployed."
+    },
+    {
+      "id": "rollback",
+      "question": "How do you roll back lesson content?",
+      "answer": "Bamboo: rerunning a plan does not control this deployment. GitHub Actions: rerunning a workflow does not control it either. Revert the topic Markdown or card JSON in Git and let Argo reconcile the source overlay."
+    },
+    {
+      "id": "health",
+      "question": "How do you prove a tutorial update reached T410?",
+      "answer": "Bamboo: a successful teaching script only proves rendering. GitHub Actions: a successful check only proves validation. Inspect Argo sync/health, the RKE2 rollout and the served JSON to verify deployment."
+    },
+    {
+      "id": "license",
+      "question": "Is a CI server required to read the paired lessons?",
+      "answer": "Bamboo: no license is needed for the static lesson and cards, only for running Bamboo itself. GitHub Actions: reading its Markdown lesson needs no workflow or runner. The portal serves both in RKE2."
+    }
+  ],
+  "sections": [
+    {
+      "title": "01 / Compare Bamboo and GitHub Actions",
+      "body": "Bamboo defines plans, stages, jobs and tasks executed by agents. GitHub Actions defines workflows, jobs and steps executed by runners. This topic keeps both vocabularies side by side. Neither CI engine publishes this topic now: all tutorial topics use the same Git-to-Argo deployment path.",
+      "command": "cat gitops/tutorials.yaml"
+    },
+    {
+      "title": "02 / Locate the running services",
+      "body": "The Dell T410 runs Proxmox VE, which hosts three Ubuntu RKE2 VMs. In namespace tutorials, each topic has one Deployment and Service. Its tutorial.json contains both the lesson and flash cards. Portal nginx serves the static user interface. Traefik terminates HTTPS and routes /api/bamboo directly to bamboo-tutorial, rewriting the path to /tutorial.json. These services do not run in Docker Desktop on the Mac.",
+      "command": "kubectl -n tutorials get deployments,pods,services -o wide"
+    },
+    {
+      "title": "03 / Locate images and lesson content",
+      "body": "The topic image is docker.io/library/busybox:1.37.0; the portal image is docker.io/nginxinc/nginx-unprivileged:1.28.0-alpine. RKE2 containerd pulls and caches these on the Ubuntu nodes. Lesson JSON and portal assets come from Git through Kustomize-generated ConfigMaps. No custom tutorial image is currently published to GHCR.",
+      "command": "kubectl -n tutorials get deployments -o wide\nkubectl -n tutorials get configmaps"
+    },
+    {
+      "title": "04 / Deploy the same way as other topics",
+      "body": "Edit apps/tutorials/bamboo/tutorial.json, validate and render the overlay, then commit and push to main. Argo Application tutorial-bamboo follows apps/tutorials/bamboo directly. The hashed ConfigMap name changes and the topic Deployment rolls. No special GitHub Actions release workflow or Bamboo server is required.",
+      "command": "python3 ci/validate-dual-tutorial.py\nkubectl kustomize apps/tutorials/bamboo"
+    },
+    {
+      "title": "05 / Practice CI concepts without changing deployment",
+      "body": "The Bamboo Specs example and the shared rendering command are educational and write only ignored dist output. In a licensed Bamboo system this is a script task; in GitHub Actions it would be a run step. CI validation, image publishing and Argo deployment are separate operations. The optional GHCR scripts remain separate from the live tutorial architecture.",
+      "command": "sh ci/render-tutorial.sh bamboo\nkubectl -n argocd get application tutorial-bamboo"
+    }
+  ]
+}

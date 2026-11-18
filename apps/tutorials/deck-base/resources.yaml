@@ -27,7 +27,7 @@ spec:
               containerPort: 8080
           readinessProbe:
             httpGet:
-              path: /tutorial.json
+              path: /cards.json
               port: http
           resources:
             requests:
