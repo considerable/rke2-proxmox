@@ -2,7 +2,7 @@
 
 ## 2026-11-18 — Grouped two-level tutorial navigation
 
-Added catalog group metadata and generated six collapsible sidebar categories: IaC (4 topics), Infrastructure (2), CI/CD (7), AI/SI (1), Languages (1), and Observability (1). Removed the outer Tutorials wrapper and always-expanded section styling, preserving all lesson URLs and card IDs. Updated the portal authoring guide and source bundle. All sixteen topics appear exactly once; strict Zensical build, source/card/route validation and peer review passed. Live navigation verification follows.
+Added catalog group metadata and generated six collapsible sidebar categories: IaC (4 topics), Infrastructure (2), CI/CD (7), AI/SI (1), Languages (1), and Observability (1). Removed the outer Tutorials wrapper and always-expanded section styling, preserving all lesson URLs and card IDs. Updated the portal authoring guide and source bundle. All sixteen topics appear exactly once; strict Zensical build, source/card/route validation and peer review passed. The grouped revision reached Synced/Healthy on T410. Browser checks confirmed all six top-level groups, expansion/collapse for IaC and CI/CD, and navigation to Ansible with its IaC parent expanded. Screenshots confirmed the compact two-level layout; all lesson URLs stayed unchanged.
 
 ## 2026-11-18 — Zensical portal and Markdown tutorials
 
