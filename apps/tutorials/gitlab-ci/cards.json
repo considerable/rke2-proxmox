@@ -52,27 +52,5 @@
       "question": "What would change if the repo moved to GitLab?",
       "answer": "Update and verify the Argo CD source URL, repository access, and project source allowlist."
     }
-  ],
-  "sections": [
-    {
-      "title": "01 / Define a pipeline in the repo",
-      "body": "GitLab CI/CD reads .gitlab-ci.yml by default. Jobs run on GitLab runners. The T410 repository is hosted on GitHub, so this is a portability example. Running it requires a GitLab project or integration and a registered runner.",
-      "command": "sh ci/validate-gitops.sh"
-    },
-    {
-      "title": "02 / Describe a validation job",
-      "body": "Stages group jobs in execution order. A runner tag selects eligible runners. This example assumes a configured lab-validation runner whose execution environment has Git, Helm, kubectl, and chart access.",
-      "command": "stages: [validate]\nvalidate-manifests:\n  stage: validate\n  tags: [lab-validation]\n  script:\n    - sh ci/validate-gitops.sh"
-    },
-    {
-      "title": "03 / Choose when it runs",
-      "body": "Job rules can include a job in merge request pipelines. GitLab evaluates rules in order and uses the first match. Add this fragment under the validation job when targeting merge requests.",
-      "command": "rules:\n  - if: '$CI_PIPELINE_SOURCE == \"merge_request_event\"'"
-    },
-    {
-      "title": "04 / Understand CI versus Argo CD",
-      "body": "A GitLab runner can render the same overlays. Argo CD currently tracks the private GitHub repository. Moving the deployment source to GitLab would require updating and validating Argo CD’s repository credentials and Application source.",
-      "command": "kubectl -n argocd get application tutorial-gitlab-ci -o jsonpath='{.spec.source.repoURL}'"
-    }
   ]
 }

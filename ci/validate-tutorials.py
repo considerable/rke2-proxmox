@@ -33,6 +33,8 @@ def validate():
         if f'data-topic="{topic}"' not in md:
             raise ValueError(topic + ': flash-card widget is missing')
         data = json.loads((folder / 'cards.json').read_text())
+        if (folder / 'tutorial.json').exists() or 'sections' in data:
+            raise ValueError(topic + ': legacy lesson JSON is not a canonical source')
         if data['id'] != topic or len(data['cards']) < 10:
             raise ValueError(topic + ': invalid deck')
         if len({c['id'] for c in data['cards']}) != len(data['cards']):

@@ -5,7 +5,7 @@
 ## Visual overview
 
 ```mermaid
-flowchart LR
+flowchart TD
     Git[Jenkinsfile in Git] --> Controller[Jenkins controller]
     Controller --> Agent[Agent runs stages]
     Agent --> Test[Test and package]

@@ -5,7 +5,7 @@
 ## Visual overview
 
 ```mermaid
-flowchart LR
+flowchart TD
     Request[User task] --> Context[Read AGENTS and project docs]
     Context --> Change[Make scoped changes]
     Change --> Checks[Validate and peer review]

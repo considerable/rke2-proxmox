@@ -52,27 +52,5 @@
       "question": "Why test a restore after making a snapshot?",
       "answer": "A snapshot records state. A restore test verifies that it can recover the control plane."
     }
-  ],
-  "sections": [
-    {
-      "title": "01 / Map the cluster",
-      "body": "VM 201 runs the RKE2 server, Kubernetes control plane, and embedded etcd. VMs 202 and 203 run the RKE2 agent. They have separate Ubuntu installations but share a single physical host and SSD.",
-      "command": "kubectl get nodes -o wide\nkubectl get --raw=/readyz"
-    },
-    {
-      "title": "02 / Bootstrap and register",
-      "body": "Ansible pins v1.36.6+rke2r1 and stages a verified image bundle. Agents authenticate to the server’s registration port TCP 9345. The Kubernetes API uses TCP 6443. Run the service checks on their respective guests.",
-      "command": "sudo systemctl status rke2-server\n# On an agent guest\nsudo systemctl status rke2-agent"
-    },
-    {
-      "title": "03 / Follow traffic and readiness",
-      "body": "Proxmox vmbr0 carries guest LAN traffic. Canal handles cluster pod networking. After iDRAC powers on the T410, the VMs can report running before the Kubernetes API or the nodes are Ready.",
-      "command": "kubectl get pods -n kube-system -o wide\nkubectl wait --for=condition=Ready nodes --all --timeout=180s"
-    },
-    {
-      "title": "04 / Troubleshoot before changing state",
-      "body": "Start with the guest’s systemd status, then the service journal and Kubernetes events. One control-plane VM and one physical host limit failure tolerance. An etcd snapshot and a tested restore are different checks.",
-      "command": "sudo journalctl -u rke2-server -n 60 --no-pager\nkubectl get events -A --sort-by=.metadata.creationTimestamp"
-    }
   ]
 }

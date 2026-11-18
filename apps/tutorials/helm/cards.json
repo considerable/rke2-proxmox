@@ -52,27 +52,5 @@
       "question": "Are the tutorial services Helm releases?",
       "answer": "No. Argo CD deploys each tutorial’s Kustomize overlay."
     }
-  ],
-  "sections": [
-    {
-      "title": "01 / Separate chart, release, and values",
-      "body": "A chart packages templates and defaults. A release is an installed instance, scoped to a namespace. On the T410, argocd and monitoring are direct Helm releases. The tutorial services use Kustomize through Argo CD.",
-      "command": "helm list -A\nhelm status monitoring -n monitoring"
-    },
-    {
-      "title": "02 / Render before touching the cluster",
-      "body": "The validation script renders the pinned monitoring chart with the repo’s example values. helm template produces manifests locally and does not install a release. This lab bootstrapped kube-prometheus-stack chart 89.2.0.",
-      "command": "helm template monitoring kube-prometheus-stack --repo https://prometheus-community.github.io/helm-charts --version 89.2.0 -n monitoring -f apps/monitoring/values.yaml"
-    },
-    {
-      "title": "03 / Inspect an existing release",
-      "body": "Use helm history to inspect revisions. The live monitoring install used site-specific configuration and references precreated Kubernetes Secrets. Never put passwords in values committed to Git.",
-      "command": "helm history monitoring -n monitoring\nkubectl -n monitoring get deploy,svc"
-    },
-    {
-      "title": "04 / Plan ownership before a handoff",
-      "body": "Argo CD can use a Helm chart as a manifest source and reconcile the rendered resources. That differs from Helm tracking a release. Plan the monitoring handoff before pointing both controllers at the same resources.",
-      "command": "kubectl -n argocd get applications\nhelm list -n monitoring"
-    }
   ]
 }

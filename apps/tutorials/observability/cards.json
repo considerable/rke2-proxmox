@@ -52,27 +52,5 @@
       "question": "Why can’t this Grafana dashboard independently confirm a T410 outage?",
       "answer": "Grafana and Prometheus run on the same T410. When it goes down, the monitoring stack goes down too."
     }
-  ],
-  "sections": [
-    {
-      "title": "01 / Follow a metric from the host to the dashboard",
-      "body": "The Proxmox exporter reads the T410 API using a read-only PVEAuditor token and verifies the host certificate. Prometheus scrapes its /pve endpoint every 60 seconds. Grafana queries Prometheus to visualize host, guest, and datastore signals. Use the monitoring namespace to check whether the components are ready.",
-      "command": "kubectl -n monitoring get deploy,pods,svc"
-    },
-    {
-      "title": "02 / Distinguish scrape health from resource state",
-      "body": "In Grafana Explore, select Prometheus and run these as separate queries. up reports whether the most recent scrape succeeded. pve_up reports Proxmox resource state. A successful scrape can include a powered-off VM. A missing series alone does not establish that a VM is off.",
-      "command": "up{job=\"proxmox\"}\npve_up{job=\"proxmox\"}"
-    },
-    {
-      "title": "03 / Read utilization in context",
-      "body": "The Dell T410 / Proxmox dashboard converts CPU ratios and used-to-total memory or storage ratios to percentages. Compare the host and guests over the same time window. A busy VM can contribute to host CPU usage. A dashboard percentage alone cannot verify NUMA locality. Paste each expression separately into Explore.",
-      "command": "100 * pve_cpu_usage_ratio{job=\"proxmox\"}\n100 * pve_memory_usage_bytes{job=\"proxmox\"} / pve_memory_size_bytes{job=\"proxmox\"}\n100 * pve_disk_usage_bytes{job=\"proxmox\",id=~\"storage/.*\"} / pve_disk_size_bytes{job=\"proxmox\",id=~\"storage/.*\"}"
-    },
-    {
-      "title": "04 / Investigate gaps and know the limits",
-      "body": "If panels show no data, check the time range, then scrape health, exporter logs, and Proxmox API reachability and authentication. A T410 outage also removes its in-cluster monitoring. Prometheus uses ephemeral storage with configured limits of three days and 2 GB. This deployment collects Proxmox metrics. Alertmanager, centralized logs, and tracing are outside the current setup.",
-      "command": "kubectl -n monitoring logs deployment/pve-exporter --tail=50\nkubectl -n monitoring port-forward svc/monitoring-grafana 13000:80"
-    }
   ]
 }

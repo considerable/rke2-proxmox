@@ -5,7 +5,7 @@
 ## Visual overview
 
 ```mermaid
-flowchart LR
+flowchart TD
     YAML[GitLab CI YAML] --> Rules[Evaluate rules and dependencies]
     Rules --> Runner[Runner executes jobs]
     Runner --> Artifact[Publish tested artifacts]

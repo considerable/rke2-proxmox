@@ -11,6 +11,5 @@ resources:
 configMapGenerator:
   - name: tutorial-content
     files:
-      - tutorial.json
       - cards.json
       - tutorial.md

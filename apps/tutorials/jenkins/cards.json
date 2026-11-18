@@ -52,27 +52,5 @@
       "question": "Who deploys the live tutorial services?",
       "answer": "Argo CD, which reconciles the Git manifests on main."
     }
-  ],
-  "sections": [
-    {
-      "title": "01 / Describe CI as code",
-      "body": "A Jenkinsfile defines Pipeline steps in version control. A multibranch job can discover branches containing it. This is a learning example. Jenkins is not part of the live T410 deployment.",
-      "command": "sh ci/validate-gitops.sh"
-    },
-    {
-      "title": "02 / Use an agent with the right tools",
-      "body": "The Declarative Pipeline example selects an agent labeled lab-validation. Configure a matching agent with Git, Helm, kubectl, and chart access. A Pipeline from SCM or Multibranch job normally checks out the repository automatically with this agent configuration.",
-      "command": "pipeline {\n  agent { label 'lab-validation' }\n  stages {\n    stage('Validate manifests') {\n      steps {\n        sh 'sh ci/validate-gitops.sh'\n      }\n    }\n  }\n}"
-    },
-    {
-      "title": "03 / Keep credentials out of validation",
-      "body": "The pipeline renders manifests without cluster access. If a separate job needs a credential, use a scoped Jenkins credential binding and avoid echoing its value. Keep untrusted branch jobs away from privileged agents.",
-      "command": "git diff --check\nsh ci/validate-gitops.sh"
-    },
-    {
-      "title": "04 / Use Argo CD for deployment",
-      "body": "A green Jenkins build means the commands in the job passed. Argo CD still reconciles the live tutorial services from main. Verify the deployment’s revision and health separately.",
-      "command": "kubectl -n argocd get application tutorial-jenkins\nkubectl -n tutorials rollout status deployment/jenkins-tutorial"
-    }
   ]
 }

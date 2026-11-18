@@ -5,7 +5,7 @@
 ## Visual overview
 
 ```mermaid
-flowchart LR
+flowchart TD
     Edit[Edit and validate source] --> Git[Private Git repository]
     Git --> Argo[Argo CD reconciliation]
     Argo --> Desired[Apply desired state to RKE2]

@@ -5,7 +5,7 @@
 ## Visual overview
 
 ```mermaid
-flowchart LR
+flowchart TD
     Base[Base AMI] --> Recipe[Versioned recipe and components]
     Recipe --> Build[Temporary build instance]
     Build --> Test[Configured image tests]

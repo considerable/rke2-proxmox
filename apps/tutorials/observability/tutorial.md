@@ -5,7 +5,7 @@
 ## Visual overview
 
 ```mermaid
-flowchart LR
+flowchart TD
     PVE[Proxmox API] --> Exporter[Read-only PVE exporter]
     Exporter --> Prometheus[Prometheus scrape and storage]
     Prometheus --> Grafana[Grafana dashboard]

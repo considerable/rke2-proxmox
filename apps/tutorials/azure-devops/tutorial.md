@@ -5,7 +5,7 @@
 ## Visual overview
 
 ```mermaid
-flowchart LR
+flowchart TD
     YAML[azure-pipelines YAML] --> Stages[Stages and job dependencies]
     Stages --> Agent[Agent pool executes steps]
     Agent --> Artifact[Tested artifact]

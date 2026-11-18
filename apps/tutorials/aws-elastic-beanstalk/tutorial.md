@@ -5,7 +5,7 @@
 ## Visual overview
 
 ```mermaid
-flowchart LR
+flowchart TD
     Source[Source revision] --> Pipeline[CodePipeline]
     Pipeline --> Build[CodeBuild: test and package]
     Build --> Artifact[Versioned source artifact]
