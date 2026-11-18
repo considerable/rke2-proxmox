@@ -24,6 +24,12 @@ The playbook reads the RKE2-generated agent token over privileged SSH and suppre
 
 Use the installed release's [RKE2 quick start](https://docs.rke2.io/install/quickstart) and [requirements](https://docs.rke2.io/install/requirements) when implementing the playbooks.
 
+## Optional AWS EC2 guests
+
+[The separate EC2 Terraform root](terraform/rke2-ec2/README.md) is code-only and has not been applied. It requires an existing VPC/subnet, a pinned Ubuntu 24.04 x86_64 AMI, an existing key pair, and explicit server/worker instance types. It creates private addresses and no public IPs. The subnet must already provide outbound package/registry access and, if used, Systems Manager connectivity. SSH and Kubernetes API ingress remain closed unless trusted operator CIDRs are supplied.
+
+After a reviewed Terraform apply, take the three private IPs from its output and place them in a private copy of [inventory-ec2.ini.example](ansible/inventory-ec2.ini.example). Ansible still needs a private route (such as VPN) to SSH; the attached SSM role does not automatically configure Ansible's connection plugin. The existing [RKE2 site playbook](ansible/site.yml) can then configure the same one-server/two-agent cluster. Keep the Proxmox and AWS inventories separate. See the [EC2 deployment runbook](terraform/rke2-ec2/README.md) for validation, access, and plan review.
+
 ## Start the lab
 
 Run [start-lab.yml](ansible/start-lab.yml) from the Mac with Ansible, `ipmitool`, and an AWS CLI identity authorized to read `rke2-proxmox/t410/idrac` in `us-west-2`. Use the verified iDRAC address and Proxmox SSH key from the shutdown setup.

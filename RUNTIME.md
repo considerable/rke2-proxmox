@@ -36,6 +36,8 @@ flowchart LR
 
 Live checks on 2026-11-18 confirmed that the portal catalog lists 16 topics, including EC2 Image Builder, AWS CodePipeline/Elastic Beanstalk and Azure DevOps. All sixteen `/api/<topic>` endpoints returned the matching topic IDs. EC2 Image Builder has four lesson sections and ten cards, and its Argo Application and the portal are Synced/Healthy. The table above describes checked-in image and content sources. Use the commands below to verify live state and resolved image digests; a configured tag alone is not proof of what a currently running pod has cached.
 
+An optional [RKE2-on-EC2 Terraform root](terraform/rke2-ec2/README.md) describes three private EC2 nodes in an existing VPC. It has not been planned or applied and does not change where the live tutorial services run. Its instance types, AMI, VPC, subnet, and trusted operator CIDRs are operator-supplied.
+
 The guest addresses are now static in `ansible/wifi-guests.yml`, so Wi-Fi-only operation does not depend on renewing router DHCP leases. Reserve or exclude `.221–.223` in the router DHCP pool to prevent other clients receiving them; router reservation state has not been verified.
 
 ## How a tutorial is deployed

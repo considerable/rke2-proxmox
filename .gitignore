@@ -8,6 +8,7 @@
 *.kubeconfig
 *.key
 *.pem
+ansible/inventory-ec2.ini
 .env
 .env.*
 

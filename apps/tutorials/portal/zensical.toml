@@ -2,7 +2,7 @@
 site_name = "t410 PE Lab"
 site_description = "Hands-on infrastructure tutorials and flash cards for the Dell T410 RKE2 lab"
 site_url = "https://192.168.12.135/"
-repo_url = "https://github.com/considerable/rke2-proxmox"
+repo_url = "https://github.com/considerable/"
 repo_name = "considerable/rke2-proxmox"
 edit_uri = ""
 docs_dir = "docs"
