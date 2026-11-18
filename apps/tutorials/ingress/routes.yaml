@@ -120,6 +120,18 @@
               }
             },
             {
+              "path": "/api/ec2-image-builder",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "ec2-image-builder-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
               "path": "/api/aws-elastic-beanstalk",
               "pathType": "Exact",
               "backend": {

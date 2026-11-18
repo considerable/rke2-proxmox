@@ -11,7 +11,7 @@
 
 Tutorial and Argo access use Traefik HTTPS with a self-signed lab certificate; trust is required on first use. Wi-Fi is the verified path; Ethernet requires an active link. App login/token requirements still apply. Grafana has not yet been exposed on a direct LAN route.
 
-Tutorial API examples: [catalog](https://192.168.12.135/catalog.json), [Bamboo lesson/cards JSON](https://192.168.12.135/api/bamboo), [Ansible lesson/cards JSON](https://192.168.12.135/api/ansible), [AWS CodePipeline to Elastic Beanstalk lesson/cards JSON](https://192.168.12.135/api/aws-elastic-beanstalk), [Azure DevOps Pipelines lesson/cards JSON](https://192.168.12.135/api/azure-devops). All catalog topics have `/api/<topic-id>` endpoints on either reachable address. See [Argo access](apps/argocd/README.md) and [tutorial ingress](apps/tutorials/ingress/README.md) for setup and troubleshooting.
+Tutorial API examples: [catalog](https://192.168.12.135/catalog.json), [Bamboo lesson/cards JSON](https://192.168.12.135/api/bamboo), [Ansible lesson/cards JSON](https://192.168.12.135/api/ansible), [EC2 Image Builder lesson/cards JSON (after Argo sync)](https://192.168.12.135/api/ec2-image-builder), [AWS CodePipeline to Elastic Beanstalk lesson/cards JSON](https://192.168.12.135/api/aws-elastic-beanstalk), [Azure DevOps Pipelines lesson/cards JSON](https://192.168.12.135/api/azure-devops). All catalog topics have `/api/<topic-id>` endpoints on either reachable address. See [Argo access](apps/argocd/README.md) and [tutorial ingress](apps/tutorials/ingress/README.md) for setup and troubleshooting.
 
 
 **The tutorial apps run in RKE2 inside Ubuntu VMs on the Dell T410 / Proxmox host (`pve.lan`).** The Mac is the administration machine. Topics use Docker Hub’s `busybox:1.37.0`; the portal uses `nginxinc/nginx-unprivileged:1.28.0-alpine`. Lessons and cards come from Git through ConfigMaps; no custom tutorial images are deployed from GHCR. **Read [RUNTIME.md](RUNTIME.md) for image storage, node placement and verification commands.**
@@ -38,7 +38,7 @@ The lab uses one physical host and one control plane, so a T410 outage takes dow
 - [Ansible](ANSIBLE.md) — guest configuration and [Proxmox/iDRAC startup and shutdown](ANSIBLE.md#start-the-lab).
 - [Changelog and hardware discovery](CHANGELOG.md) — SSH commands, observed output, and open checks.
 - [AI-assisted build workflow](AI-WORKFLOW.md#start-in-vs-code) — start a VS Code agent session and use the Terraform and Ansible assignments. [AGENTS.md](AGENTS.md) holds the shared project rules.
-- [T410 Lab School](apps/tutorials/README.md) — Fifteen lab tutorials and flash card decks covering infrastructure, coding, CI/CD, and observability.
+- [T410 Lab School](apps/tutorials/README.md) — Sixteen lab tutorials and flash card decks covering infrastructure, coding, CI/CD, and observability.
 - [GitOps monitoring](apps/monitoring/README.md) — validate and deploy Prometheus, Grafana, and the Proxmox exporter through Git and Argo CD.
 - [AWS monitoring identity](terraform/monitoring-identity/README.md) — provision narrowly scoped, short-lived AWS access for External Secrets Operator on RKE2.
 - [AWS lab secrets](terraform/lab-secrets/README.md) — Terraform-managed records and AWS CLI-managed values.

@@ -12,6 +12,12 @@
     "summary": "Manage off-host AWS secret records and understand the Proxmox provider boundary."
   },
   {
+    "id": "ec2-image-builder",
+    "title": "EC2 Image Builder",
+    "tag": "IMAGE",
+    "summary": "Build, test, and distribute AMIs with recipes, components, and pipelines."
+  },
+  {
     "id": "aws-elastic-beanstalk",
     "title": "AWS CodePipeline to Elastic Beanstalk",
     "tag": "DEPLOY",

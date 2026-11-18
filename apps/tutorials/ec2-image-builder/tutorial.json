@@ -1,0 +1,78 @@
+{
+  "id": "ec2-image-builder",
+  "title": "EC2 Image Builder",
+  "sections": [
+    {
+      "title": "01 / Start with the image pipeline",
+      "body": "EC2 Image Builder automates creation, testing, and distribution of customized machine images. An AMI pipeline launches temporary build infrastructure, applies your image recipe, runs configured tests, and publishes output only after the configured tests succeed. The resulting AMI belongs to your AWS account; it is not a running EC2 instance.",
+      "command": "aws imagebuilder get-image-pipeline --image-pipeline-arn \"$PIPELINE_ARN\" --query 'imagePipeline.{name:name,status:status}'"
+    },
+    {
+      "title": "02 / Connect the recipe and build resources",
+      "body": "An image recipe selects a base AMI and ordered build components, and can select test components. Components package versioned build or test instructions, commonly authored for AWSTOE. The infrastructure configuration supplies the build instance profile and types plus the subnet, security groups, and logging settings. The subnet determines VPC placement. The pipeline ties these resources together and may define a schedule.",
+      "command": "aws imagebuilder get-image-recipe --image-recipe-arn \"$RECIPE_ARN\" --query 'imageRecipe.{name:name,version:version,components:components[*].componentArn}'"
+    },
+    {
+      "title": "03 / Build, test, then distribute",
+      "body": "A distribution configuration controls where successful output goes. For AMIs this can include target Regions, encryption, launch-template settings, and sharing permissions. Triggering a build is an AWS operation that launches billable resources; review the account, Region, pipeline, IAM permissions, and expected costs before running it. The CLI returns an image build version ARN that you can use to inspect progress.",
+      "command": "aws imagebuilder start-image-pipeline-execution --image-pipeline-arn \"$PIPELINE_ARN\" --query imageBuildVersionArn --output text"
+    },
+    {
+      "title": "04 / Operate the image lifecycle safely",
+      "body": "Treat image creation as a release pipeline: review component versions and source AMI updates, test the produced image before rollout, and promote only approved AMIs. Give the build instance profile only the permissions the components need, restrict its network access, and keep credentials out of component scripts and logs. Track AMI copies and EBS snapshots so stale images do not accumulate. This project’s T410 tutorial services run in RKE2 on Proxmox; they do not currently build or deploy EC2 AMIs.",
+      "command": "aws imagebuilder get-image --image-build-version-arn \"$IMAGE_BUILD_VERSION_ARN\" --query 'image.{status:state.status,reason:state.reason}'"
+    }
+  ],
+  "cards": [
+    {
+      "id": "service",
+      "question": "What does EC2 Image Builder automate?",
+      "answer": "Creating, testing, and distributing customized machine images such as AMIs."
+    },
+    {
+      "id": "recipe",
+      "question": "What does an image recipe define?",
+      "answer": "A base image plus the build and test components used to customize and validate it."
+    },
+    {
+      "id": "component",
+      "question": "What is an Image Builder component?",
+      "answer": "A versioned set of build or test instructions, commonly authored for AWSTOE."
+    },
+    {
+      "id": "infrastructure",
+      "question": "What does the infrastructure configuration control?",
+      "answer": "Build-instance settings such as the instance profile, instance types, subnet/VPC placement, security groups, and logs."
+    },
+    {
+      "id": "distribution",
+      "question": "What does the distribution configuration control?",
+      "answer": "Where successful images are copied or shared and AMI settings such as encryption and launch-template configuration."
+    },
+    {
+      "id": "tests",
+      "question": "When does Image Builder distribute an image?",
+      "answer": "After the configured image tests succeed."
+    },
+    {
+      "id": "artifact",
+      "question": "Is the output AMI a running EC2 instance?",
+      "answer": "No. It is an image artifact that can be used to launch instances."
+    },
+    {
+      "id": "execution",
+      "question": "What does start-image-pipeline-execution return?",
+      "answer": "An image build version ARN that can be used to inspect the build."
+    },
+    {
+      "id": "security",
+      "question": "Where should build credentials be placed?",
+      "answer": "Do not embed them in component scripts or logs. Use narrowly scoped runtime access and keep secrets outside image contents."
+    },
+    {
+      "id": "project",
+      "question": "Does the T410 RKE2 lab currently publish EC2 AMIs?",
+      "answer": "No. The tutorial is learning material; the T410 workloads run in RKE2 VMs on Proxmox."
+    }
+  ]
+}

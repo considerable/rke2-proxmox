@@ -93,6 +93,27 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
+  name: tutorial-ec2-image-builder
+  namespace: argocd
+spec:
+  project: t410-tutorials
+  source:
+    repoURL: git@github.com:considerable/rke2-proxmox.git
+    targetRevision: main
+    path: apps/tutorials/ec2-image-builder
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tutorials
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
   name: tutorial-proxmox
   namespace: argocd
 spec:

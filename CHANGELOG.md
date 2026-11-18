@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11-18 — Reconcile pending tutorial changes
+
+Prepared EC2 Image Builder lesson/cards for the standard BusyBox/ConfigMap deployment, with catalog entry, exact Traefik route and independent Argo Application. Checked all sixteen local topics for matching JSON IDs, unique card IDs, route-to-service targets, Argo paths and rendered overlays. Corrected the pending documentation so the already-live Beanstalk and Azure DevOps topics are not described as waiting for sync. Optional EC2 infrastructure drafts are excluded from this tutorial commit and are not applied. Live deployment verification follows.
+
+## 2026-11-17 — Added AWS Beanstalk and Azure DevOps pipeline tutorials
+
+Added independent AWS CodePipeline-to-Elastic-Beanstalk and Azure DevOps Pipelines decks with four lesson sections and ten flash cards each. The AWS deck distinguishes the pipeline orchestrator from Beanstalk's deployment environment; the Azure deck covers YAML, stages, jobs, artifacts, deployment environments, and service connections. Registered both overlays, portal entries, exact Traefik routes, Argo Applications, and GitOps render checks. Updated tutorial counts, API examples, and official AWS/Microsoft references. JSON/card checks, all GitOps renders, route/service/Application alignment, and whitespace validation passed. Both pipeline decks were subsequently committed and verified live on 2026-11-18, with four sections and ten cards each.
+
+## 2026-11-17 — Added EC2 Image Builder tutorial
+
+Added a four-section lesson and ten flash cards covering Image Builder recipes, components, build infrastructure, testing, distribution, and safe operations. Registered the topic as its own Kustomize overlay, portal catalog entry, exact Traefik API route, Argo CD Application, and GitOps render check. Updated current topic counts, access examples, and AWS documentation links. Local JSON validation, GitOps rendering, and whitespace checks passed. The new route has not been applied to the live cluster; the T410 continues to host tutorials in RKE2 on Proxmox and does not build EC2 AMIs.
+
 ## 2026-11-13 — Argo CD direct HTTPS access
 
 Added `/argocd/` on both management IPs through the existing Traefik/proxy entry point. Added pinned Argo Helm subpath/TLS-termination overlay, declarative Ingress and Ansible bootstrap preserving existing values and login. Added a prominent root README access table covering both Ethernet and Wi-Fi for tutorials, Argo, Headlamp and Proxmox. Corrected retired Argo localhost HTTPS instructions and documented resource ownership. Local syntax, exact-chart rendering, peer review and server-side ingress validation passed. Ansible upgraded the existing Helm release successfully and applied the route. The new Argo server pod was Ready with rootpath/basehref=/argocd and internal HTTP enabled. Certificate-verified browser-style requests to https://192.168.12.135/argocd/ returned the correct HTML base href and loaded all four UI scripts. Unauthenticated applications API requests returned 401; the session was not logged in. HTTP returned 308 to the same HTTPS path. The Bamboo tutorial API regression check passed. The .168 Ethernet route is configured but not live-verified while its physical link is unavailable.

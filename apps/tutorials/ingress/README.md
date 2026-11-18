@@ -42,6 +42,9 @@ kubectl -n argocd get application tutorial-ingress tutorial-portal
 kubectl -n tutorials get ingress,middleware,tlsstore
 curl --cacert /PRIVATE/PATH/tutorial-ingress.crt https://192.168.12.135/catalog.json
 curl --cacert /PRIVATE/PATH/tutorial-ingress.crt https://192.168.12.135/api/bamboo
+curl --cacert /PRIVATE/PATH/tutorial-ingress.crt https://192.168.12.135/api/ec2-image-builder
+curl --cacert /PRIVATE/PATH/tutorial-ingress.crt https://192.168.12.135/api/aws-elastic-beanstalk
+curl --cacert /PRIVATE/PATH/tutorial-ingress.crt https://192.168.12.135/api/azure-devops
 ```
 
 Bootstrap defaults to API `https://192.168.12.221:6443`. When using a private management tunnel, pass the actual endpoint explicitly, such as `-e expected_lab_api=https://127.0.0.1:16444`. TLS verification in the kubeconfig must still retain the controller's certificate identity.
@@ -60,6 +63,6 @@ References: [Traefik Ingress annotations](https://doc.traefik.io/traefik/referen
 
 ## Health reporting and verified behavior
 
-On 2026-11-13 the live endpoint passed certificate-verified HTTPS checks for the UI assets, catalog and all thirteen API routes. Unknown topics and extra API path suffixes returned 404; HTTP returned a 308 redirect. The new static portal rolled out successfully and passed `nginx -t`; direct requests to its `/api/bamboo` returned 404, proving routing is outside nginx. All three Traefik pods and RKE2 nodes were Ready.
+On 2026-11-13 the live endpoint passed certificate-verified HTTPS checks for the UI assets, catalog and all thirteen then-configured API routes. The EC2 Image Builder, AWS CodePipeline/Elastic Beanstalk, and Azure DevOps routes were added afterward and are not included in that live verification; verify them after their Argo Applications sync. Unknown topics and extra API path suffixes returned 404; HTTP returned a 308 redirect. The new static portal rolled out successfully and passed `nginx -t`; direct requests to its `/api/bamboo` returned 404, proving routing is outside nginx. All three Traefik pods and RKE2 nodes were Ready.
 
 The portal Application reports Synced/Healthy. The routing Application reports Synced/Progressing because the existing hostPort/ClusterIP Traefik setup does not publish a LoadBalancer address into Ingress status. Argo's built-in Ingress health check waits for that address. This setup does not suppress that check or invent an external address. Verify the controller readiness and actual HTTPS responses as above; a Synced state alone is not a reachability test. [Argo's explanation](https://argo-cd.readthedocs.io/en/stable/faq/#why-is-my-application-stuck-in-progressing-state).
