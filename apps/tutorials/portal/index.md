@@ -1,4 +1,4 @@
-# T410 Lab School
+# t410 Lab
 
 Learn the tools behind this lab, understand how they fit together, and test what you remember.
 
