@@ -63,3 +63,7 @@ Lesson HTML is rendered at build time; it is not fetched from a lesson JSON API.
 CSP stays same-origin for scripts, connections and assets, with inline script/style support required by the generated theme and Mermaid. Markdown is trusted, reviewed repository content, not an untrusted upload feature. Raw Markdown is available at `/source/<topic>`; pages are `/tutorials/<topic>/`.
 
 See [ingress](../ingress/README.md), [runtime map](../../../RUNTIME.md) and [Zensical diagrams](https://zensical.org/docs/authoring/diagrams/).
+
+## Verified deployment
+
+On 2026-11-18 the official builder completed on T410 and the portal reported Synced/Healthy. All sixteen HTTPS lesson pages, card APIs and raw Markdown endpoints passed, with card/source content matching the repository exactly. Browser checks confirmed diagrams and loaded card widgets on every topic, live search results, reveal/next behavior and saved-progress reload in the preview. The retired tutorial.json files and legacy section fields were removed after the compatible cutover.
