@@ -83,7 +83,7 @@ Headlamp is defined as a pinned Helm chart plus a dedicated viewer ServiceAccoun
 
 ## Power and workloads
 
-[t410 Lab](apps/tutorials/README.md) defines a portal and sixteen independent tutorial services, including learning material about EC2 Image Builder, AWS CodePipeline/Elastic Beanstalk, and Azure DevOps. These decks do not mean the T410 lab publishes AWS AMIs or runs AWS/Azure pipelines. Argo CD tracks each component as its own Application in the tutorials namespace. Traefik provides same-origin API routes directly to topic Services; static-only portal nginx serves the UI, which keeps study progress in the learner’s browser.
+[t410 PE Lab](apps/tutorials/README.md) defines a portal and sixteen independent tutorial services, including learning material about EC2 Image Builder, AWS CodePipeline/Elastic Beanstalk, and Azure DevOps. These decks do not mean the T410 lab publishes AWS AMIs or runs AWS/Azure pipelines. Argo CD tracks each component as its own Application in the tutorials namespace. Traefik provides same-origin API routes directly to topic Services; static-only portal nginx serves the UI, which keeps study progress in the learner’s browser.
 
 [Ansible power playbooks](ANSIBLE.md#start-the-lab) retrieve the iDRAC credential from AWS Secrets Manager. Shutdown stops both workers before the controller and uses iDRAC to confirm physical power off. Startup powers on through iDRAC, waits for Proxmox, and starts any lab VMs that autostart missed. The live cold start used Proxmox autostart for all three VMs.
 

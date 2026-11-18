@@ -1,4 +1,4 @@
-# t410 Lab
+# t410 PE Lab
 
 Learn the tools behind this lab, understand how they fit together, and test what you remember.
 

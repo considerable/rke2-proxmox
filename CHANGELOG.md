@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-18 — Portal name: t410 PE Lab
+
+Updated the current portal name exactly to `t410 PE Lab`, retaining the lowercase initial t, in the site title, homepage, generated source and active documentation labels. Supersedes the earlier t410 Lab name. The intermediate Platform name was not published. Source validation and strict Zensical build passed.
+
 ## 2026-11-18 — Portal name: t410 Lab
 
 Renamed the portal exactly to `t410 Lab` in the Zensical site title, homepage heading, generated source bundle and active documentation labels. Lowercase initial t is intentional. Strict build, source validation and peer review passed.

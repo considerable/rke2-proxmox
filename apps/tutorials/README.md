@@ -1,4 +1,4 @@
-# t410 Lab
+# t410 PE Lab
 
 The portal serves sixteen tutorials with ten cards per topic, except Bamboo and GitHub Actions with fourteen paired cards each. Learners can reveal answers, move through a deck, and mark cards learned. Progress stays in the browser. Markdown lessons (each with Mermaid) and card JSON are versioned in Git and published through Argo CD. Zensical builds the portal pages.
 
