@@ -8,6 +8,15 @@
   --lab-shadow: 0 14px 36px rgba(34, 52, 94, .08);
 }
 
+@media screen and (min-width: 44em) {
+  .md-header__source {
+    display: block;
+    width: 11.5rem;
+    max-width: 11.5rem;
+    margin-inline-start: .75rem;
+  }
+}
+
 .md-typeset:has(> .lab-hero) > h1:first-child { display: none; }
 .md-typeset .lab-hero {
   container-type: inline-size;
