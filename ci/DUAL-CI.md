@@ -1,6 +1,6 @@
 # Paired Bamboo / GitHub Actions learning
 
-The Bamboo and GitHub Actions topics each retain five lesson sections and fourteen paired Q&A cards. Each answer compares both systems. Both services deploy like every other tutorial: Argo follows their source overlays on `main` directly. See [runtime and image locations](../RUNTIME.md).
+The Bamboo and GitHub Actions topics each retain Markdown lessons with Mermaid and fourteen paired Q&A cards. Each answer compares both systems. Both card/raw-source services deploy like every other topic: Argo follows source overlays on main directly. Lesson HTML is built centrally by the Zensical portal, so Markdown edits also require regenerating its source bundle. See [runtime and image locations](../RUNTIME.md).
 
 | Bamboo | GitHub Actions |
 | --- | --- |

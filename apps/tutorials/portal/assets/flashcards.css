@@ -1,0 +1,9 @@
+.flashcards {border:1px solid var(--md-default-fg-color--lightest);border-radius:.65rem;padding:1.1rem;margin:1rem 0;background:var(--md-code-bg-color)}
+.flashcards-status {font-size:.75rem;color:var(--md-default-fg-color--light);margin-top:0}
+.flashcards-question {font-size:1.05rem!important;line-height:1.55;margin:.8rem 0!important}
+.flashcards-answer {border-left:3px solid var(--md-accent-fg-color);padding:.6rem .9rem;margin:1rem 0;white-space:pre-wrap}
+.flashcards-controls {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.2rem}
+.flashcards button {border:1px solid var(--md-default-fg-color--lighter);border-radius:.3rem;padding:.45rem .8rem;cursor:pointer;color:var(--md-default-fg-color);background:var(--md-default-bg-color);font:inherit;font-size:.75rem}
+.flashcards button:hover {border-color:var(--md-accent-fg-color);color:var(--md-accent-fg-color)}
+.flashcards button:focus-visible {outline:2px solid var(--md-accent-fg-color);outline-offset:3px}
+.flashcards [hidden] {display:none!important}

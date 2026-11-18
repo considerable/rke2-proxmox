@@ -4,12 +4,10 @@ namespace: tutorials
 resources:
   - resources.yaml
 configMapGenerator:
-  - name: tutorial-portal-assets
+  - name: tutorial-portal-source
     files:
-      - index.html
-      - app.js
-      - styles.css
-      - catalog.json
+      - site-source.json
+      - build-site.py
   - name: tutorial-portal-nginx
     files:
       - nginx.conf

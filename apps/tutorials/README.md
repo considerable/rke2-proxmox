@@ -1,6 +1,6 @@
 # T410 Lab School
 
-The portal serves sixteen tutorials with ten cards per topic, except Bamboo and GitHub Actions with fourteen paired cards each. Learners can reveal answers, move through a deck, and mark cards learned. Progress stays in the browser. Lesson content is versioned in Git and published through Argo CD.
+The portal serves sixteen tutorials with ten cards per topic, except Bamboo and GitHub Actions with fourteen paired cards each. Learners can reveal answers, move through a deck, and mark cards learned. Progress stays in the browser. Markdown lessons (each with Mermaid) and card JSON are versioned in Git and published through Argo CD. Zensical builds the portal pages.
 
 | Argo CD Application | Service | Content |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ The portal serves sixteen tutorials with ten cards per topic, except Bamboo and 
 | `tutorial-jenkins` | `jenkins-tutorial` | Jenkinsfile, agents, stages, and credential boundaries |
 | `tutorial-observability` | `observability-tutorial` | Proxmox metrics, PromQL, Grafana, and troubleshooting |
 
-All services are ClusterIP in the `tutorials` namespace. Each topic serves its own `tutorial.json` and can sync independently. Traefik routes each topic at a fixed same-origin `/api/<topic>` path; portal nginx only serves static files. A missing topic displays an unavailable message while the other topics remain usable.
+All services are ClusterIP in the `tutorials` namespace. Each topic serves its own `cards.json` and raw `tutorial.md` and can sync independently. Compiled lesson HTML is built centrally by the Zensical portal. Traefik routes card APIs at `/api/<topic>` and Markdown sources at `/source/<topic>`; nginx serves Zensical pages at `/tutorials/<topic>/`. A missing topic displays an unavailable message while the other topics remain usable.
 
 ## Deploy and use
 
@@ -37,9 +37,11 @@ See [the ingress architecture and Mermaid diagram](ingress/README.md) for rebuil
 
 ## Maintain a lesson
 
-Edit the topic’s `tutorial.json`. Keep card IDs stable so the browser can retain progress. Push the reviewed change to Git. The topic Application syncs the hashed ConfigMap and rolls its own Deployment. The portal or other decks do not need redeployment for a lesson-only change. To add a topic, add a deck overlay, a portal catalog entry and Traefik ingress path, and an Argo CD Application.
+Edit `apps/tutorials/<topic>/tutorial.md` for lessons or `cards.json` for cards. Every lesson must include a Mermaid diagram. Keep card IDs stable. Run `python3 ci/prepare-zensical.py` and the validators, then commit canonical sources and the refreshed source bundle. Markdown changes roll the shared portal build and that topic's raw source; card-only changes roll only the topic. To add a topic, supply Markdown/cards, its overlay, a catalog entry, API/source ingress paths and an Argo Application. See [the portal authoring/build runbook](portal/README.md).
 
 ```sh
+python3 ci/prepare-zensical.py
+python3 ci/validate-tutorials.py
 sh ci/validate-gitops.sh
 curl --cacert /PRIVATE/PATH/tutorial-ingress.crt https://192.168.12.135/api/ansible
 curl --cacert /PRIVATE/PATH/tutorial-ingress.crt https://192.168.12.135/api/ec2-image-builder
@@ -77,4 +79,4 @@ curl --cacert /PRIVATE/PATH/tutorial-ingress.crt https://192.168.12.135/api/azur
 
 ## Bamboo and image locations
 
-Bamboo uses `apps/tutorials/bamboo` directly, exactly like the other topics. Lessons and cards are served together by its BusyBox topic microservice. [RUNTIME.md](../../RUNTIME.md) explains Docker Hub images, RKE2 containerd caches and ConfigMap content. [Paired CI teaching material](../../ci/DUAL-CI.md) does not require a CI server or special publisher.
+Bamboo uses `apps/tutorials/bamboo` directly, exactly like the other topics. Its BusyBox microservice serves card JSON and raw Markdown; Zensical renders its lesson in the portal. [RUNTIME.md](../../RUNTIME.md) explains Docker Hub images, RKE2 containerd caches and ConfigMap content. [Paired CI teaching material](../../ci/DUAL-CI.md) does not require a CI server or special publisher.

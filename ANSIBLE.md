@@ -104,3 +104,7 @@ The Wi-Fi guest playbook now pins the three documented `/24` addresses and DNS s
 ## Argo CD LAN access
 
 `ansible/argocd-lan.yml` configures the existing pinned Argo Helm release for `/argocd` behind Traefik and applies its Ingress. It reuses existing values and the shared AWS-backed TLS store. See [the Argo runbook](apps/argocd/README.md); no browser port-forward is needed.
+
+## Zensical portal
+
+The portal init build is declarative Kubernetes configuration owned by Argo, not an Ansible shell provisioning hook. Author lessons as Markdown with Mermaid and regenerate the source bundle before pushing. Existing Ansible TLS/Proxmox forwarding remains the ingress bootstrap. See [the portal runbook](apps/tutorials/portal/README.md).

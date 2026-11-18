@@ -1,14 +1,14 @@
 # Tutorial HTTPS ingress
 
-Traefik owns HTTPS termination and HTTP routing. Portal nginx serves only static UI files; BusyBox topic pods serve lesson/card JSON. The browser uses one HTTPS origin for everything.
+Traefik owns HTTPS termination and HTTP routing. Portal nginx serves only static UI files; BusyBox topic pods serve card JSON and raw Markdown. Zensical builds the lesson HTML served by nginx. The browser uses one HTTPS origin for everything.
 
 ```mermaid
 flowchart LR
     browser[Browser] -->|HTTPS port 443| pve[Proxmox native TCP proxy]
     pve -->|Encrypted TCP to VM 201 port 443| traefik[Traefik in RKE2: TLS termination]
     traefik -->|HTTP / and static assets| portal[Portal nginx: HTML / CSS / JS / catalog]
-    traefik -->|"/api/bamboo → /tutorial.json"| bamboo[Bamboo Service → BusyBox topic pod]
-    traefik -->|"/api/ansible → /tutorial.json"| ansible[Ansible Service → BusyBox topic pod]
+    traefik -->|"/api/bamboo → /cards.json"| bamboo[Bamboo Service → BusyBox topic pod]
+    traefik -->|"/api/ansible → /cards.json"| ansible[Ansible Service → BusyBox topic pod]
     traefik -->|Same mapping for every catalog topic| others[Other topic Services]
     aws[AWS Secrets Manager] -->|Ansible bootstrap| secret[Kubernetes TLS Secret]
     secret --> traefik
@@ -24,7 +24,7 @@ The certificate is self-signed, valid for one year, and covers both management I
 
 - RKE2 owns its existing `rke2-traefik` Helm installation and host ports 80/443; this project does not install another controller.
 - Argo `tutorial-ingress` owns these routing objects in namespace `tutorials`.
-- A root Prefix Ingress selects portal nginx. Exact `/api/<catalog-id>` rules select the corresponding topic Service, with Traefik `replacePath` rewriting the request to `/tutorial.json`.
+- A root Prefix Ingress selects portal nginx. Exact `/api/<catalog-id>` rules select the corresponding topic Service, with Traefik `replacePath` rewriting the request to `/cards.json`. Additional exact `/source/<topic>` routes rewrite to `/tutorial.md`.
 - Unknown topics and extra path suffixes return 404. The portal has no upstream proxy or DNS map.
 - HTTP redirects to HTTPS. Proxmox systemd sockets forward bytes to `192.168.12.221:80/443`; Proxmox does not terminate application TLS.
 - VM 201 is the TCP forwarding target. This remains a single-host/single-target lab, not a highly available ingress endpoint. Forwarding hides the original client IP from Traefik.
@@ -57,7 +57,7 @@ curl --resolve pve.lan:18447:127.0.0.1 --cacert /PRIVATE/PATH/tutorial-ingress.c
   https://pve.lan:18447/api/bamboo
 ```
 
-A direct portal Service forward serves only the UI files and cannot load topic APIs. To add a topic, add its overlay, catalog entry, exact ingress mapping and Argo Application. Updating only an existing lesson still rolls only that topic.
+A direct portal Service forward serves only the UI files and cannot load topic APIs. To add a topic, add its overlay, catalog entry, exact ingress mapping and Argo Application. Card-only edits roll only that topic; Markdown edits also regenerate the source bundle and roll the shared Zensical portal.
 
 References: [Traefik Ingress annotations](https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/ingress/), [default TLS store](https://doc.traefik.io/traefik/reference/routing-configuration/http/tls/tls-certificates/).
 
@@ -68,3 +68,5 @@ On 2026-11-13 the live endpoint passed certificate-verified HTTPS checks for the
 The portal Application reports Synced/Healthy. The routing Application reports Synced/Progressing because the existing hostPort/ClusterIP Traefik setup does not publish a LoadBalancer address into Ingress status. Argo's built-in Ingress health check waits for that address. This setup does not suppress that check or invent an external address. Verify the controller readiness and actual HTTPS responses as above; a Synced state alone is not a reachability test. [Argo's explanation](https://argo-cd.readthedocs.io/en/stable/faq/#why-is-my-application-stuck-in-progressing-state).
 
 On 2026-11-18 the expanded live catalog was verified against all sixteen local topics. Every HTTPS API returned its matching topic ID, including EC2 Image Builder (four sections/ten cards), Beanstalk and Azure DevOps. EC2 Image Builder and the portal reported Synced/Healthy; ingress retains the documented address-based Progressing status.
+
+The current portal is [Zensical-built](../portal/README.md). Browser pages are `/tutorials/<topic>/`, card APIs stay at `/api/<topic>`, and raw authored Markdown is available at `/source/<topic>`.

@@ -6,7 +6,7 @@
   },
   "spec": {
     "replacePath": {
-      "path": "/tutorial.json"
+      "path": "/cards.json"
     }
   }
 }
@@ -329,6 +329,240 @@
             }
           ]
         }
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "traefik.io/v1alpha1",
+  "kind": "Middleware",
+  "metadata": {
+    "name": "topic-markdown"
+  },
+  "spec": {
+    "replacePath": {
+      "path": "/tutorial.md"
+    }
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "tutorial-markdown",
+    "annotations": {
+      "traefik.ingress.kubernetes.io/router.entrypoints": "websecure",
+      "traefik.ingress.kubernetes.io/router.middlewares": "tutorials-topic-markdown@kubernetescrd",
+      "traefik.ingress.kubernetes.io/router.tls": "true"
+    }
+  },
+  "spec": {
+    "ingressClassName": "traefik",
+    "rules": [
+      {
+        "http": {
+          "paths": [
+            {
+              "path": "/source/ansible",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "ansible-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/terraform",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "terraform-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/ec2-image-builder",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "ec2-image-builder-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/aws-elastic-beanstalk",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "aws-elastic-beanstalk-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/proxmox",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "proxmox-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/rke2",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "rke2-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/argo-cd",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "argo-cd-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/helm",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "helm-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/python3",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "python3-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/codex",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "codex-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/github-actions",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "github-actions-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/gitlab-ci",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "gitlab-ci-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/jenkins",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "jenkins-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/observability",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "observability-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/bamboo",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "bamboo-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            },
+            {
+              "path": "/source/azure-devops",
+              "pathType": "Exact",
+              "backend": {
+                "service": {
+                  "name": "azure-devops-tutorial",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "secretName": "tutorial-ingress-tls"
       }
     ]
   }

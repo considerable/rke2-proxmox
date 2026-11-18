@@ -26,9 +26,11 @@ flowchart LR
 | VM 203 | `rke2-worker-2`, configured IP `192.168.12.223` |
 | Tutorial resources | RKE2 namespace `tutorials`; see `gitops/tutorials.yaml` |
 | Every topic server image, including Bamboo | `docker.io/library/busybox:1.37.0`, pulled from Docker Hub |
+| Build-only init image | `zensical/zensical:0.1.2`, official image pinned by digest; generates the site, then exits |
 | Portal server image | `docker.io/nginxinc/nginx-unprivileged:1.28.0-alpine`, pulled from Docker Hub |
-| Lesson + cards | `apps/tutorials/<topic>/tutorial.json` → generated ConfigMap → read-only `/srv/tutorial/tutorial.json` in the topic pod |
-| Portal UI + catalog | `apps/tutorials/portal/` → generated ConfigMaps → nginx pod |
+| Lesson source | `apps/tutorials/<topic>/tutorial.md` → generated portal bundle → Zensical → static HTML; also mounted in the topic pod |
+| Flash cards | `apps/tutorials/<topic>/cards.json` → topic ConfigMap → BusyBox → `/api/<topic>` |
+| Portal UI + catalog | Zensical 0.1.2 init build from generated source ConfigMap → emptyDir static site → nginx |
 | Image cache | Each Ubuntu RKE2 node's containerd storage under `/var/lib/rancher/rke2/agent/containerd/`; not a directory of ordinary Docker image files |
 | Custom images in GHCR | None used by the tutorial manifests. `ci/deck.Dockerfile`, build/promotion helpers and cleaner are optional exercises, not the active deployment pipeline |
 
@@ -40,12 +42,12 @@ The guest addresses are now static in `ansible/wifi-guests.yml`, so Wi-Fi-only o
 
 Every topic, including Bamboo, uses the same path:
 
-1. Edit `apps/tutorials/<topic>/tutorial.json`, validate/render, commit and push to `main`.
+1. Edit tutorial.md/cards.json, refresh the portal bundle with `python3 ci/prepare-zensical.py`, validate, commit and push to main.
 2. Its Argo Application reads `apps/tutorials/<topic>` directly and runs Kustomize.
 3. The generated ConfigMap name changes with content, causing that topic Deployment to roll.
-4. Traefik terminates HTTPS and routes `/api/<topic>` directly to `<topic>-tutorial`, rewriting to `/tutorial.json`. Portal nginx serves only UI files.
+4. Traefik terminates HTTPS and routes `/api/<topic>` directly to `<topic>-tutorial`, rewriting to `/cards.json`; `/source/<topic>` serves raw Markdown. Portal nginx serves Zensical-generated static pages.
 
-A tutorial and its cards are **one topic microservice**, not separate lesson and card containers. The portal is a separate microservice. No live Bamboo build server, special Actions publisher or custom image build is required for this model. CI concepts in the lessons are teaching material; do not infer an active pipeline from them. Other lab components have their own deployment methods; this paragraph describes the tutorial collection.
+Each topic has **one card/raw-Markdown microservice**. Zensical compiles all lesson pages centrally in the portal; Markdown changes also roll its init build. The portal is a separate microservice. No live Bamboo build server, special Actions publisher or custom image build is required for this model. CI concepts in the lessons are teaching material; do not infer an active pipeline from them. Other lab components have their own deployment methods; this paragraph describes the tutorial collection.
 
 ## Verify from the Mac
 
@@ -81,7 +83,7 @@ flowchart LR
     browser[Browser] -->|HTTPS| pve[Proxmox TCP proxy]
     pve -->|Encrypted TCP| traefik[Traefik in RKE2: TLS termination]
     traefik -->|HTTP /| portal[Static-only portal nginx]
-    traefik -->|HTTP /api/topic rewritten to /tutorial.json| topic[Topic Service → BusyBox]
+    traefik -->|HTTP /api/topic rewritten to /cards.json| topic[Topic Service → BusyBox]
 ```
 
 See [the ingress runbook](apps/tutorials/ingress/README.md). The default entry is https://192.168.12.135/; HTTP redirects to HTTPS. A self-signed certificate/key is durably stored in AWS and copied into a Kubernetes Secret. Proxmox holds no TLS private key for this endpoint. The earlier portal-only localhost forward does not provide topic APIs after this migration. Headlamp's separate :9443 TLS sidecar path and Proxmox management :8006 remain independent.
@@ -89,3 +91,7 @@ See [the ingress runbook](apps/tutorials/ingress/README.md). The default entry i
 ## Argo CD access
 
 Argo CD is directly available at https://192.168.12.135/argocd/ (Wi-Fi) and https://192.168.12.168/argocd/ (active Ethernet). Traefik terminates HTTPS and sends HTTP to the ClusterIP Argo server with the prefix intact. Browser access does not need a tunnel. See [the Argo runbook](apps/argocd/README.md) and the README access table.
+
+## Zensical build and authoring
+
+See [the portal runbook](apps/tutorials/portal/README.md). Every lesson is canonical Markdown with Mermaid. The generated source bundle is committed to Git and checked for drift; Zensical 0.1.2 runs only during pod initialization. Mermaid 12.3.0 is downloaded and checksum-verified at build time, then served locally. Cold builds need outbound HTTPS. Static output is ephemeral and rebuilt after pod replacement. Browser progress retains the prior storage key/card IDs.

@@ -7,7 +7,7 @@ topic=${1:?Usage: bamboo-build.sh TOPIC}
 case "$topic" in ''|*[!a-z0-9-]*) echo 'Invalid topic' >&2; exit 2;; esac
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
-test -f "apps/tutorials/$topic/tutorial.json"
+test -f "apps/tutorials/$topic/cards.json"
 test -z "$(git status --porcelain)" || { echo 'Build requires a clean checkout' >&2; exit 2; }
 revision=$(git rev-parse HEAD)
 image="ghcr.io/$GHCR_OWNER/t410-tutorial-$topic"

@@ -20,6 +20,27 @@ spec:
         fsGroup: 101
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        - name: zensical-build
+          image: zensical/zensical:0.1.2@sha256:e1795a2c63b07174d91053f3598d2192032ea88b62a93fcd60be78ed3d5c4aa7
+          command: ["python", "/input/build-site.py", "--source", "/input/site-source.json", "--work", "/build"]
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: XDG_CACHE_HOME, value: /build/.cache}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: '1', memory: 512Mi}
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 101
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - {name: source, mountPath: /input, readOnly: true}
+            - {name: build, mountPath: /build}
+            - {name: tmp, mountPath: /tmp}
       containers:
         - name: portal
           image: nginxinc/nginx-unprivileged:1.28.0-alpine
@@ -44,8 +65,9 @@ spec:
             capabilities:
               drop: ["ALL"]
           volumeMounts:
-            - name: assets
+            - name: build
               mountPath: /srv/tutorial
+              subPath: site
               readOnly: true
             - name: nginx-config
               mountPath: /etc/tutorial
@@ -53,9 +75,12 @@ spec:
             - name: tmp
               mountPath: /tmp
       volumes:
-        - name: assets
+        - name: source
           configMap:
-            name: tutorial-portal-assets
+            name: tutorial-portal-source
+        - name: build
+          emptyDir:
+            sizeLimit: 128Mi
         - name: nginx-config
           configMap:
             name: tutorial-portal-nginx

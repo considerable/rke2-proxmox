@@ -15,7 +15,7 @@ flowchart LR
 
 ## 01 / Choose the right inventory
 
-The guest inventory points at the Ubuntu VMs. The power inventory points at the Proxmox host and its iDRAC. The old root inventory belongs to the retired bare-metal k3s setup. Verify the DHCP leases and SSH host keys before connecting.
+The guest inventory points at the Ubuntu VMs. The power inventory points at the Proxmox host and its iDRAC. The old root inventory belongs to the retired bare-metal k3s setup. Verify the documented static guest addresses and SSH host keys before connecting.
 
 ```bash
 ansible-inventory -i ansible/inventory.ini.example --graph

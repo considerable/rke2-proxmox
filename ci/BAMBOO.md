@@ -2,7 +2,7 @@
 
 **Current deployment:** all tutorials, including Bamboo, follow direct Argo source overlays and ConfigMaps. No custom GHCR topic images or special GitHub Actions publisher are active. See [RUNTIME.md](../RUNTIME.md). The code below is optional practice, not the running deployment.
 
-The current topic pairs each deploy as one independent Argo CD Application: a BusyBox HTTP Deployment, Service and generated ConfigMap. Its `tutorial.json` contains both lessons and flash cards. Traefik routes API requests directly to each topic Service; nginx serves the portal static files. Topic content currently ships through Git/ConfigMaps, not custom images.
+The current topic pairs each deploy as one independent Argo CD Application: a BusyBox HTTP Deployment, Service and generated ConfigMap. Its `tutorial.md` is canonical lesson source and `cards.json` contains flash cards. Zensical builds the lesson HTML centrally in the portal. Traefik routes API requests directly to each topic Service; nginx serves the portal static files. Topic content currently ships through Git/ConfigMaps, not custom images.
 
 `bamboo-build.sh TOPIC` builds an optional linux/amd64 topic image with BuildKit and publishes a commit-SHA tag to `ghcr.io/OWNER/t410-tutorial-TOPIC`. It requires a clean checkout, `GHCR_OWNER`, `BUILDKIT_HOST`, and a private `DOCKER_CONFIG` with package-write credentials. Do not copy the broadly scoped local GitHub CLI credential into the lab. Registry authentication and Git checkout authentication are separate.
 

@@ -14,7 +14,7 @@ if not re.fullmatch(r'[a-z0-9-]+', a.topic) or not re.fullmatch(r'[a-z0-9-]+', a
     p.error('Invalid topic or owner')
 root = Path(__file__).resolve().parent.parent
 folder = root / 'apps/tutorials' / a.topic
-if not (folder / 'tutorial.json').is_file():
+if not (folder / 'cards.json').is_file():
     p.error('Unknown topic')
 digest = json.loads(a.metadata.read_text()).get('containerimage.digest', '')
 if not re.fullmatch(r'sha256:[0-9a-f]{64}', digest):

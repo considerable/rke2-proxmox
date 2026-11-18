@@ -1,0 +1,25 @@
+[project]
+site_name = "T410 Lab School"
+site_description = "Hands-on infrastructure tutorials and flash cards for the Dell T410 RKE2 lab"
+site_url = "https://192.168.12.135/"
+repo_url = "https://github.com/considerable/rke2-proxmox"
+edit_uri = ""
+docs_dir = "docs"
+site_dir = "site"
+extra_css = ["assets/flashcards.css"]
+extra_javascript = ["assets/flashcards.js"]
+# Navigation is generated from catalog.json by ci/prepare-zensical.py.
+
+[project.theme]
+custom_dir = "overrides"
+font = false
+features = ["navigation.sections", "navigation.top", "content.code.copy", "search.highlight"]
+
+[project.markdown_extensions]
+attr_list = {}
+md_in_html = {}
+tables = {}
+pymdownx.highlight = { anchor_linenums = true }
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]

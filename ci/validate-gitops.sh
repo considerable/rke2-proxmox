@@ -2,6 +2,7 @@
 set -eu
 
 cd "$(dirname "$0")/.."
+python3 ci/validate-tutorials.py
 kubectl kustomize apps/argocd/lan >/dev/null
 application=gitops/monitoring-stack.yaml
 chart_version=$(awk -F '"' '/^[[:space:]]*targetRevision: "[0-9]/ {print $2}' "$application")

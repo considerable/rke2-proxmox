@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block extrahead %}
+  {{ super() }}
+  <!-- Load the pinned local runtime before the theme initializes Mermaid. -->
+  <script src="{{ 'assets/vendor/mermaid.min.js' | url }}"></script>
+{% endblock %}

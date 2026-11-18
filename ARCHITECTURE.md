@@ -102,8 +102,8 @@ flowchart LR
     browser[Browser] -->|HTTPS port 443| pve[Proxmox native TCP proxy]
     pve -->|Encrypted TCP to VM 201 port 443| traefik[Traefik in RKE2: TLS termination]
     traefik -->|HTTP / and static assets| portal[Portal nginx: HTML / CSS / JS / catalog]
-    traefik -->|"/api/bamboo → /tutorial.json"| bamboo[Bamboo Service → BusyBox topic pod]
-    traefik -->|"/api/ansible → /tutorial.json"| ansible[Ansible Service → BusyBox topic pod]
+    traefik -->|"/api/bamboo → /cards.json"| bamboo[Bamboo Service → BusyBox topic pod]
+    traefik -->|"/api/ansible → /cards.json"| ansible[Ansible Service → BusyBox topic pod]
     traefik -->|Same mapping for every catalog topic| others[Other topic Services]
     aws[AWS Secrets Manager] -->|Ansible bootstrap| secret[Kubernetes TLS Secret]
     secret --> traefik
@@ -114,3 +114,19 @@ Proxmox forwards ports 80/443 to VM 201; Traefik terminates TLS and routes stati
 ### Argo CD on the shared HTTPS endpoint
 
 The hostless `/argocd` Prefix route is more specific than the tutorial portal root route. It reaches the existing Argo CD service over HTTP after Traefik terminates TLS. The pinned Helm overlay sets rootpath/basehref to `/argocd`; authentication stays enabled. Ansible owns this bootstrap overlay and route. See [Argo access and Mermaid diagram](apps/argocd/README.md).
+
+## Zensical lesson portal
+
+```mermaid
+flowchart TD
+    MD[16 canonical Markdown lessons with Mermaid] --> Bundle[Generated source ConfigMap]
+    Config[Zensical configuration and custom card UI] --> Bundle
+    Bundle --> Init[Zensical 0.1.2 init build]
+    Init --> Site[Static files on bounded emptyDir]
+    Site --> Nginx[Unprivileged nginx portal]
+    Browser[Browser] --> HTTPS[Traefik: TLS termination]
+    HTTPS -->|HTML and assets| Nginx
+    HTTPS -->|Card APIs and raw Markdown| Topics[16 independent BusyBox topic services]
+```
+
+The portal renderer is Zensical, with a small project-specific flash-card component. Card-only changes remain topic-only; Markdown changes also rebuild the shared portal. Its init builder is pinned by image digest and limited to 1 CPU/512 MiB; actual builder work ends before nginx starts. The 128 MiB init memory request contributes to scheduling reservation. Inputs/output are bounded ConfigMap/emptyDir resources. A cold build needs outbound HTTPS for checksum-verified Mermaid; browsers use the self-hosted asset. [Authoring and build contract](apps/tutorials/portal/README.md).
