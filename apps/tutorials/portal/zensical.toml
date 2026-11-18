@@ -6,7 +6,7 @@ repo_url = "https://github.com/considerable/rke2-proxmox"
 edit_uri = ""
 docs_dir = "docs"
 site_dir = "site"
-extra_css = ["assets/flashcards.css"]
+extra_css = ["assets/portal.css", "assets/flashcards.css"]
 extra_javascript = ["assets/flashcards.js"]
 # Navigation is generated from catalog.json by ci/prepare-zensical.py.
 

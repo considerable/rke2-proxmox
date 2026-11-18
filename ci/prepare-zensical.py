@@ -24,7 +24,7 @@ def bundle():
     files = {'zensical.toml': config, 'docs/index.md': (PORTAL / 'index.md').read_text(),
              'docs/catalog.json': (PORTAL / 'catalog.json').read_text(),
              'overrides/main.html': (PORTAL / 'overrides/main.html').read_text()}
-    for name in ['flashcards.js', 'flashcards.css', 'mermaid.LICENSE.txt']:
+    for name in ['portal.css', 'flashcards.js', 'flashcards.css', 'mermaid.LICENSE.txt']:
         files['docs/assets/' + name] = (PORTAL / 'assets' / name).read_text()
     for topic in catalog:
         files['docs/tutorials/' + topic['id'] + '.md'] = (ROOT / 'apps/tutorials' / topic['id'] / 'tutorial.md').read_text()

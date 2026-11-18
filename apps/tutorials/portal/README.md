@@ -24,7 +24,7 @@ flowchart LR
 - `apps/tutorials/<topic>/tutorial.md`: the authored lesson, at least one Mermaid fence, and its card-widget placeholder.
 - `apps/tutorials/<topic>/cards.json`: topic ID/title and question/answer cards. Keep card IDs stable to preserve progress.
 - `catalog.json`: navigation metadata for every topic, including its `group`. The sidebar has two levels: collapsible groups (IaC, Infrastructure, CI/CD, AI/SI, Languages, Observability) and topic links. There is no extra Tutorials nesting level. Assign one of these groups when adding a topic; the generator rejects unknown/missing groups.
-- `zensical.toml`, `index.md`, `assets/`, `overrides/`: site configuration, homepage and custom card UI.
+- `zensical.toml`, `index.md`, `assets/`, `overrides/`: site configuration, responsive homepage artwork and colors, and custom card UI.
 - `site-source.json`: **generated**, deterministic build input for GitOps. Do not edit it manually.
 
 ```sh
@@ -42,7 +42,7 @@ The generator packages all Markdown into a bounded source ConfigMap without load
 
 The init image is the official `zensical/zensical:0.1.2`, pinned by OCI digest. It unpacks the source bundle into a writable build volume and runs a strict Zensical build. It requests 100m CPU / 128 MiB RAM and is limited to 1 CPU / 512 MiB. These init requests contribute to the pod's scheduling reservation even after the build completes. The nginx serving container retains its 24 MiB request / 64 MiB limit. No Zensical preview server stays running.
 
-Mermaid 12.3.0 is fetched during the build from a pinned URL and verified against a checked-in SHA-256. It and its MIT license are served locally in the generated site; the browser does not need a Mermaid CDN or Google Fonts. A cold/restarted portal build needs outbound HTTPS for this dependency (and the builder image when uncached). A failed build keeps the new pod unready; the rolling Deployment keeps the previous healthy pod available during an ordinary update. EmptyDir output is rebuilt after pod replacement, not backed up.
+Mermaid 12.3.0 is fetched during the build from a pinned URL and verified against a checked-in SHA-256. It and its MIT license are served locally in the generated site; the browser does not need a Mermaid CDN or Google Fonts. The homepage artwork uses inline SVG and the local stylesheet, so it adds no external runtime asset. A cold/restarted portal build needs outbound HTTPS for this dependency (and the builder image when uncached). A failed build keeps the new pod unready; the rolling Deployment keeps the previous healthy pod available during an ordinary update. EmptyDir output is rebuilt after pod replacement, not backed up.
 
 The source bundle is currently well below the Kubernetes ConfigMap limit; generation fails above 700 KB. The build/output volume is bounded to 128 MiB. If the site outgrows this model, move generation to CI and ship a static image rather than growing ConfigMaps indefinitely. No custom image or GHCR credential is introduced by this implementation.
 
